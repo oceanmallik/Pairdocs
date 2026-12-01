@@ -2085,6 +2085,46 @@ body.is-public-readonly .doc-page {
   }
 }
 
+/* Page Break Divider */
+.preview-page-break {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1.75em 0;
+  border: 0;
+  border-top: 1px dashed var(--line-strong);
+  user-select: none;
+}
+
+.preview-page-break span {
+  position: relative;
+  top: -0.68em;
+  padding: 0 0.65rem;
+  background-color: var(--page);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media print {
+  .preview-page-break {
+    page-break-after: always;
+    break-after: page;
+    visibility: hidden;
+    height: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .preview-page-break span {
+    display: none;
+  }
+}
+
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,

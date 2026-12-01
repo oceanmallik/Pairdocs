@@ -616,6 +616,39 @@
     onDocumentEdited();
   }
 
+  function insertPageBreakAtCursor() {
+    const { pageEl } = getElements();
+    if (!pageEl || isReadOnlyMode) return;
+
+    const range = getEditorSelectionRange() || restoreSavedSelection();
+    if (!range) return;
+
+    recordHistorySnapshot();
+
+    const pb = document.createElement('div');
+    pb.className = 'preview-page-break';
+    pb.setAttribute('contenteditable', 'false');
+    pb.setAttribute('data-pagebreak', 'true');
+    const label = document.createElement('span');
+    label.textContent = 'Page Break';
+    pb.appendChild(label);
+
+    const nextP = document.createElement('p');
+    nextP.innerHTML = '<br>';
+
+    const block = getCurrentBlock(range);
+    if (block && block.parentNode === pageEl) {
+      pageEl.insertBefore(pb, block.nextSibling);
+      pageEl.insertBefore(nextP, pb.nextSibling);
+    } else {
+      pageEl.appendChild(pb);
+      pageEl.appendChild(nextP);
+    }
+
+    placeCaretInBlock(nextP);
+    onDocumentEdited();
+  }
+
   function clearFormatting() {
     const { pageEl } = getElements();
     if (!pageEl || isReadOnlyMode) return;
@@ -1355,6 +1388,23 @@
       html = window.PairDocsMarkdown.mdToHtml(mdContent);
     }
 
+    const WORD_PAGE_BREAK =
+      '<br clear="all" style="page-break-before:always; mso-break-type:page-break" />';
+
+    // Convert Markdown <!-- pagebreak --> comments or visual page-break divs into native Word page breaks
+    html = html
+      .replace(/<p>\s*<!--\s*pagebreak\s*-->\s*<\/p>/gi, WORD_PAGE_BREAK)
+      .replace(/<!--\s*pagebreak\s*-->/gi, WORD_PAGE_BREAK)
+      .replace(
+        /<div[^>]*class=["'][^"']*preview-page-break[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+        WORD_PAGE_BREAK
+      )
+      // Avoid extra blank lines at the top of the new page in Word, WPS, and LibreOffice
+      .replace(
+        /(<br clear="all" style="page-break-before:always; mso-break-type:page-break" \/>)(?:\s*<p>\s*(?:<br\s*\/?>)?\s*<\/p>|\s*<br\s*\/?>)+/gi,
+        '$1'
+      );
+
     // Replace interactive HTML checkboxes with Unicode symbols so Word displays task items cleanly
     return html
       .replace(/<input[^>]*type=["']checkbox["'][^>]*checked[^>]*>/gi, '&#9745; ')
@@ -1676,6 +1726,9 @@
         break;
       case 'hr':
         insertDividerAtCursor();
+        break;
+      case 'pagebreak':
+        insertPageBreakAtCursor();
         break;
       case 'undo':
         performUndo();

@@ -11,6 +11,7 @@
   let ctxTarget = {
     anchor: null,
     image: null,
+    pageBreak: null,
     cell: null,
     row: null,
     table: null
@@ -390,6 +391,19 @@
       menuEl.appendChild(makeDivider());
     }
 
+    // Contextual: Page Break
+    if (ctxTarget.pageBreak) {
+      const pb = ctxTarget.pageBreak;
+      menuEl.appendChild(
+        makeItem('Delete page break', '', function () {
+          if (window.PairDocsEditor) window.PairDocsEditor.recordSnapshot();
+          pb.remove();
+          if (window.PairDocsEditor) window.PairDocsEditor.notifyEdited();
+        }, true)
+      );
+      menuEl.appendChild(makeDivider());
+    }
+
     // Contextual: Table
     if (ctxTarget.cell && ctxTarget.table) {
       const cell = ctxTarget.cell;
@@ -511,6 +525,7 @@
 
     const anchor = targetEl.closest('a');
     const image = targetEl.closest('img');
+    const pageBreak = targetEl.closest('.preview-page-break');
     const cell = targetEl.closest('td, th');
     const row = cell ? cell.closest('tr') : null;
     const table = cell ? cell.closest('table') : null;
@@ -518,6 +533,7 @@
     ctxTarget = {
       anchor: anchor && pageEl.contains(anchor) ? anchor : null,
       image: image && pageEl.contains(image) ? image : null,
+      pageBreak: pageBreak && pageEl.contains(pageBreak) ? pageBreak : null,
       cell: cell && pageEl.contains(cell) ? cell : null,
       row: row && pageEl.contains(row) ? row : null,
       table: table && pageEl.contains(table) ? table : null

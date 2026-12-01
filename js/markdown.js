@@ -273,6 +273,15 @@
         continue;
       }
 
+      // Page break <!-- pagebreak -->
+      if (/^<!--\s*pagebreak\s*-->$/i.test(line.trim())) {
+        blocks.push(
+          '<div class="preview-page-break" contenteditable="false" data-pagebreak="true"><span>Page Break</span></div>'
+        );
+        i++;
+        continue;
+      }
+
       // Pipe table
       if (
         line.includes('|') &&
@@ -355,6 +364,7 @@
         !/^```/.test(lines[i]) &&
         !/^#{1,3}\s+/.test(lines[i]) &&
         !/^---+$/.test(lines[i].trim()) &&
+        !/^<!--\s*pagebreak\s*-->$/i.test(lines[i].trim()) &&
         !/^>\s?/.test(lines[i]) &&
         !isListLine(lines[i]) &&
         !(lines[i].includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
@@ -641,6 +651,14 @@
         }
         case 'p':
         case 'div': {
+          if (
+            tag === 'div' &&
+            ((node.classList && node.classList.contains('preview-page-break')) ||
+              node.getAttribute('data-pagebreak') === 'true')
+          ) {
+            blocks.push('<!-- pagebreak -->');
+            break;
+          }
           const text = cleanParagraphInline(node).replace(/\n+$/g, '');
           if (text.trim()) {
             blocks.push(text);
@@ -686,6 +704,21 @@
     ]);
     if (dropTags.has(rawTag) || rawTag.includes(':')) {
       return null;
+    }
+
+    if (
+      rawTag === 'div' &&
+      ((node.classList && node.classList.contains('preview-page-break')) ||
+        node.getAttribute('data-pagebreak') === 'true')
+    ) {
+      const pb = doc.createElement('div');
+      pb.className = 'preview-page-break';
+      pb.setAttribute('contenteditable', 'false');
+      pb.setAttribute('data-pagebreak', 'true');
+      const span = doc.createElement('span');
+      span.textContent = 'Page Break';
+      pb.appendChild(span);
+      return pb;
     }
 
     const tagMap = {
@@ -809,6 +842,7 @@
       '> A calm editorial blockquote.',
       '> [!note] Keep your Markdown clean and portable.',
       '---',
+      '<!-- pagebreak -->',
       '```js\nconst saved = true;\nconsole.log(saved);\n```',
       '| Feature | Status |\n| --- | --- |\n| Round-trip | Passing |'
     ].join('\n\n');
