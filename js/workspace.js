@@ -1,0 +1,533 @@
+/**
+ * PairDocs — Workspace Roles, Collaborator Invitations & Public/Private View Toggle
+ */
+(function () {
+  const FALLBACK_AVATAR =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>'
+    );
+
+  let currentDoc = null;
+  let currentUser = null;
+  let currentRole = 'visitor'; // 'owner' | 'collaborator' | 'visitor'
+  let isPublicPreviewMode = false;
+
+  function getElements() {
+    return {
+      ownerControls: document.getElementById('owner-controls'),
+      publicToggleInput: document.getElementById('public-toggle-input'),
+      publicToggleLabel: document.getElementById('public-toggle-label'),
+      copyShareLinkBtn: document.getElementById('copy-share-link-btn'),
+      openShareModalBtn: document.getElementById('open-share-modal-btn'),
+      previewPublicBtn: document.getElementById('preview-public-btn'),
+      signoutBtn: document.getElementById('signout-btn'),
+      shareModalOverlay: document.getElementById('share-modal-overlay'),
+      closeShareModalBtn: document.getElementById('close-share-modal-btn'),
+      cancelShareModalBtn: document.getElementById('cancel-share-modal-btn'),
+      inviteForm: document.getElementById('invite-form'),
+      inviteUsernameInput: document.getElementById('invite-username-input'),
+      inviteSubmitBtn: document.getElementById('invite-submit-btn'),
+      inviteFeedback: document.getElementById('invite-feedback'),
+      collaboratorsList: document.getElementById('collaborators-list'),
+      collaboratorsCount: document.getElementById('collaborators-count'),
+      toastContainer: document.getElementById('toast-container'),
+      chatPane: document.getElementById('workspace-chat-pane')
+    };
+  }
+
+  function showToast(message, isError) {
+    const { toastContainer } = getElements();
+    if (!toastContainer) return;
+
+    const toast = document.createElement('div');
+    toast.className = isError ? 'toast is-error' : 'toast';
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+
+    requestAnimationFrame(function () {
+      toast.classList.add('is-visible');
+    });
+
+    setTimeout(function () {
+      toast.classList.remove('is-visible');
+      setTimeout(function () {
+        toast.remove();
+      }, 200);
+    }, 2800);
+  }
+
+  function setInviteFeedback(message, stateClass) {
+    const { inviteFeedback } = getElements();
+    if (!inviteFeedback) return;
+
+    if (!message) {
+      inviteFeedback.textContent = '';
+      inviteFeedback.classList.add('hidden');
+      inviteFeedback.classList.remove('is-valid', 'is-invalid');
+      return;
+    }
+
+    inviteFeedback.textContent = message;
+    inviteFeedback.classList.remove('hidden', 'is-valid', 'is-invalid');
+    if (stateClass) {
+      inviteFeedback.classList.add(stateClass);
+    }
+  }
+
+  function applyPublicReadOnlyUI(readOnly) {
+    const { previewPublicBtn, chatPane } = getElements();
+
+    document.body.classList.toggle('is-public-readonly', readOnly);
+
+    if (readOnly && chatPane) {
+      chatPane.classList.remove('is-open');
+    }
+
+    if (window.PairDocsEditor && typeof window.PairDocsEditor.setReadOnly === 'function') {
+      window.PairDocsEditor.setReadOnly(readOnly);
+    }
+
+    if (previewPublicBtn) {
+      previewPublicBtn.textContent = readOnly ? 'Exit Public Preview' : 'Preview Public View';
+    }
+  }
+
+  function updateVisibilityToggleUI(isPublic) {
+    const { publicToggleInput, publicToggleLabel } = getElements();
+    if (publicToggleInput) {
+      publicToggleInput.checked = Boolean(isPublic);
+    }
+    if (publicToggleLabel) {
+      publicToggleLabel.textContent = isPublic ? 'Public' : 'Private';
+    }
+  }
+
+  function renderRoleUI() {
+    const { ownerControls, previewPublicBtn, signoutBtn } = getElements();
+
+    const isOwner = currentRole === 'owner';
+    const isMember = currentRole === 'owner' || currentRole === 'collaborator';
+
+    if (ownerControls) {
+      ownerControls.classList.toggle('hidden', !isOwner);
+    }
+
+    if (previewPublicBtn) {
+      previewPublicBtn.classList.toggle('hidden', !isMember);
+    }
+
+    if (signoutBtn) {
+      signoutBtn.classList.toggle('hidden', !currentUser);
+    }
+
+    updateVisibilityToggleUI(currentDoc && currentDoc.is_public);
+
+    if (!isMember) {
+      applyPublicReadOnlyUI(true);
+    } else {
+      applyPublicReadOnlyUI(isPublicPreviewMode);
+    }
+  }
+
+  async function resolveDocumentRole(doc) {
+    const client = window.supabaseClient;
+    if (!client || !doc) return;
+
+    currentDoc = doc;
+
+    const { data: sessionData } = await client.auth.getSession();
+    currentUser = sessionData && sessionData.session ? sessionData.session.user : null;
+
+    if (currentUser && doc.owner_id === currentUser.id) {
+      currentRole = 'owner';
+    } else if (currentUser) {
+      const { data: collabRow, error } = await client
+        .from('document_collaborators')
+        .select('user_id')
+        .eq('document_id', doc.id)
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+
+      if (!error && collabRow) {
+        currentRole = 'collaborator';
+      } else {
+        currentRole = 'visitor';
+      }
+    } else {
+      currentRole = 'visitor';
+    }
+
+    if (currentRole === 'visitor' && !doc.is_public) {
+      window.location.replace('index.html');
+      return;
+    }
+
+    window.pairdocsWorkspaceRole = currentRole;
+    window.dispatchEvent(
+      new CustomEvent('pairdocs:role-resolved', {
+        detail: { role: currentRole, user: currentUser, doc: currentDoc }
+      })
+    );
+
+    renderRoleUI();
+  }
+
+  async function handleTogglePublic() {
+    const client = window.supabaseClient;
+    const { publicToggleInput } = getElements();
+    if (!client || !currentDoc || currentRole !== 'owner' || !publicToggleInput) return;
+
+    const nextIsPublic = publicToggleInput.checked;
+    publicToggleInput.disabled = true;
+
+    const { error } = await client
+      .from('documents')
+      .update({
+        is_public: nextIsPublic,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', currentDoc.id)
+      .eq('owner_id', currentUser.id);
+
+    publicToggleInput.disabled = false;
+
+    if (error) {
+      publicToggleInput.checked = !nextIsPublic;
+      updateVisibilityToggleUI(!nextIsPublic);
+      showToast(error.message || 'Failed to update visibility.', true);
+      return;
+    }
+
+    currentDoc.is_public = nextIsPublic;
+    updateVisibilityToggleUI(nextIsPublic);
+    showToast(nextIsPublic ? 'Document is now Public' : 'Document is now Private');
+  }
+
+  async function handleCopyShareLink() {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const tempInput = document.createElement('input');
+        tempInput.value = shareUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        tempInput.remove();
+      }
+      showToast('Share link copied to clipboard');
+    } catch (_err) {
+      showToast('Unable to copy link. Copy the URL from your address bar.', true);
+    }
+  }
+
+  function createCollaboratorRow(collab) {
+    const profile = collab.profiles || {};
+    const li = document.createElement('li');
+    li.className = 'collaborator-item';
+
+    const info = document.createElement('div');
+    info.className = 'collaborator-info';
+
+    const avatar = document.createElement('img');
+    avatar.className = 'user-avatar';
+    avatar.referrerPolicy = 'no-referrer';
+    avatar.onerror = function () {
+      avatar.onerror = null;
+      avatar.src = FALLBACK_AVATAR;
+    };
+    avatar.src = profile.avatar_url || FALLBACK_AVATAR;
+    avatar.alt = profile.username ? `@${profile.username}` : 'Collaborator avatar';
+
+    const meta = document.createElement('div');
+    meta.className = 'collaborator-meta';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'collaborator-name';
+    nameEl.textContent = profile.full_name || `@${profile.username || 'user'}`;
+
+    const handleEl = document.createElement('span');
+    handleEl.className = 'collaborator-handle font-mono';
+    handleEl.textContent = profile.username ? `@${profile.username}` : collab.user_id;
+
+    meta.appendChild(nameEl);
+    meta.appendChild(handleEl);
+    info.appendChild(avatar);
+    info.appendChild(meta);
+    li.appendChild(info);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-danger btn-sm';
+    removeBtn.textContent = 'Remove';
+    removeBtn.setAttribute(
+      'aria-label',
+      `Remove ${profile.username ? `@${profile.username}` : 'collaborator'}`
+    );
+    removeBtn.addEventListener('click', function () {
+      removeCollaborator(collab.user_id, profile.username, removeBtn);
+    });
+
+    li.appendChild(removeBtn);
+    return li;
+  }
+
+  async function loadCollaborators() {
+    const client = window.supabaseClient;
+    const { collaboratorsList, collaboratorsCount } = getElements();
+    if (!client || !currentDoc || !collaboratorsList) return;
+
+    collaboratorsList.innerHTML = '<li class="text-xs text-muted">Loading collaborators...</li>';
+
+    const { data, error } = await client
+      .from('document_collaborators')
+      .select('user_id, profiles (id, username, full_name, avatar_url)')
+      .eq('document_id', currentDoc.id);
+
+    if (error) {
+      collaboratorsList.innerHTML = '';
+      const errLi = document.createElement('li');
+      errLi.className = 'text-xs text-muted';
+      errLi.textContent = error.message || 'Unable to load collaborators.';
+      collaboratorsList.appendChild(errLi);
+      return;
+    }
+
+    const rows = data || [];
+    if (collaboratorsCount) {
+      collaboratorsCount.textContent = String(rows.length);
+    }
+
+    collaboratorsList.innerHTML = '';
+    if (rows.length === 0) {
+      const emptyLi = document.createElement('li');
+      emptyLi.className = 'text-xs text-muted';
+      emptyLi.textContent = 'No collaborators invited yet.';
+      collaboratorsList.appendChild(emptyLi);
+      return;
+    }
+
+    rows.forEach(function (row) {
+      collaboratorsList.appendChild(createCollaboratorRow(row));
+    });
+  }
+
+  async function removeCollaborator(userId, username, buttonEl) {
+    const client = window.supabaseClient;
+    if (!client || !currentDoc || currentRole !== 'owner') return;
+
+    if (buttonEl) {
+      buttonEl.disabled = true;
+      buttonEl.textContent = 'Removing...';
+    }
+
+    const { error } = await client
+      .from('document_collaborators')
+      .delete()
+      .eq('document_id', currentDoc.id)
+      .eq('user_id', userId);
+
+    if (error) {
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.textContent = 'Remove';
+      }
+      setInviteFeedback(error.message || 'Could not remove collaborator.', 'is-invalid');
+      return;
+    }
+
+    showToast(username ? `Removed @${username}` : 'Collaborator removed');
+    await loadCollaborators();
+  }
+
+  async function handleInviteSubmit(event) {
+    event.preventDefault();
+
+    const client = window.supabaseClient;
+    const { inviteUsernameInput, inviteSubmitBtn } = getElements();
+    if (!client || !currentDoc || currentRole !== 'owner' || !inviteUsernameInput) return;
+
+    const cleaned = inviteUsernameInput.value.trim().replace(/^@+/, '').toLowerCase();
+    if (!cleaned) {
+      setInviteFeedback('Enter a @username to invite.', 'is-invalid');
+      return;
+    }
+
+    setInviteFeedback('');
+    if (inviteSubmitBtn) {
+      inviteSubmitBtn.disabled = true;
+      inviteSubmitBtn.textContent = 'Inviting...';
+    }
+
+    const { data: targetProfile, error: lookupError } = await client
+      .from('profiles')
+      .select('id, username, full_name, avatar_url')
+      .eq('username', cleaned)
+      .maybeSingle();
+
+    if (lookupError) {
+      if (inviteSubmitBtn) {
+        inviteSubmitBtn.disabled = false;
+        inviteSubmitBtn.textContent = 'Invite';
+      }
+      setInviteFeedback(lookupError.message || 'Failed to look up user.', 'is-invalid');
+      return;
+    }
+
+    if (!targetProfile) {
+      if (inviteSubmitBtn) {
+        inviteSubmitBtn.disabled = false;
+        inviteSubmitBtn.textContent = 'Invite';
+      }
+      setInviteFeedback(`No PairDocs user found with @${cleaned}.`, 'is-invalid');
+      return;
+    }
+
+    if (targetProfile.id === currentDoc.owner_id) {
+      if (inviteSubmitBtn) {
+        inviteSubmitBtn.disabled = false;
+        inviteSubmitBtn.textContent = 'Invite';
+      }
+      setInviteFeedback('You are already the owner of this document.', 'is-invalid');
+      return;
+    }
+
+    const { error: insertError } = await client
+      .from('document_collaborators')
+      .insert({
+        document_id: currentDoc.id,
+        user_id: targetProfile.id
+      });
+
+    if (inviteSubmitBtn) {
+      inviteSubmitBtn.disabled = false;
+      inviteSubmitBtn.textContent = 'Invite';
+    }
+
+    if (insertError) {
+      if (insertError.code === '23505') {
+        setInviteFeedback(`@${targetProfile.username} is already a collaborator.`, 'is-invalid');
+      } else {
+        setInviteFeedback(insertError.message || 'Could not add collaborator.', 'is-invalid');
+      }
+      return;
+    }
+
+    inviteUsernameInput.value = '';
+    setInviteFeedback(`Invited @${targetProfile.username}.`, 'is-valid');
+    showToast(`Invited @${targetProfile.username}`);
+    await loadCollaborators();
+  }
+
+  function openShareModal() {
+    const { shareModalOverlay, inviteUsernameInput } = getElements();
+    if (!shareModalOverlay || currentRole !== 'owner') return;
+
+    setInviteFeedback('');
+    if (inviteUsernameInput) inviteUsernameInput.value = '';
+    shareModalOverlay.classList.add('is-open');
+    loadCollaborators();
+
+    if (inviteUsernameInput) {
+      setTimeout(function () {
+        inviteUsernameInput.focus();
+      }, 50);
+    }
+  }
+
+  function closeShareModal() {
+    const { shareModalOverlay } = getElements();
+    if (shareModalOverlay) {
+      shareModalOverlay.classList.remove('is-open');
+    }
+    setInviteFeedback('');
+  }
+
+  function initWorkspace() {
+    const {
+      publicToggleInput,
+      copyShareLinkBtn,
+      openShareModalBtn,
+      previewPublicBtn,
+      shareModalOverlay,
+      closeShareModalBtn,
+      cancelShareModalBtn,
+      inviteForm
+    } = getElements();
+
+    if (publicToggleInput) {
+      publicToggleInput.addEventListener('change', handleTogglePublic);
+    }
+
+    if (copyShareLinkBtn) {
+      copyShareLinkBtn.addEventListener('click', handleCopyShareLink);
+    }
+
+    if (openShareModalBtn) {
+      openShareModalBtn.addEventListener('click', openShareModal);
+    }
+
+    if (previewPublicBtn) {
+      previewPublicBtn.addEventListener('click', function () {
+        isPublicPreviewMode = !isPublicPreviewMode;
+        applyPublicReadOnlyUI(isPublicPreviewMode);
+      });
+    }
+
+    if (closeShareModalBtn) {
+      closeShareModalBtn.addEventListener('click', closeShareModal);
+    }
+
+    if (cancelShareModalBtn) {
+      cancelShareModalBtn.addEventListener('click', closeShareModal);
+    }
+
+    if (inviteForm) {
+      inviteForm.addEventListener('submit', handleInviteSubmit);
+    }
+
+    if (shareModalOverlay) {
+      shareModalOverlay.addEventListener('click', function (event) {
+        if (event.target === shareModalOverlay) {
+          closeShareModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && shareModalOverlay.classList.contains('is-open')) {
+          closeShareModal();
+        }
+      });
+    }
+
+    if (window.pairdocsDocumentUnavailable) {
+      window.location.replace('index.html');
+      return;
+    }
+
+    if (window.pairdocsCurrentDoc) {
+      resolveDocumentRole(window.pairdocsCurrentDoc);
+    }
+  }
+
+  window.addEventListener('pairdocs:document-loaded', function (event) {
+    if (event.detail && event.detail.doc) {
+      resolveDocumentRole(event.detail.doc);
+    }
+  });
+
+  window.addEventListener('pairdocs:document-unavailable', function () {
+    window.location.replace('index.html');
+  });
+
+  window.addEventListener('pairdocs:signed-out', function () {
+    if (currentDoc) {
+      isPublicPreviewMode = false;
+      resolveDocumentRole(currentDoc);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', initWorkspace);
+})();

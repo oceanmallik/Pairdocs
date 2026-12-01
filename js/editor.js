@@ -8,11 +8,13 @@
   let autoSaveTimer = null;
   let saveSeq = 0;
   let isDocumentLoaded = false;
+  let isReadOnlyMode = false;
   let savedSelection = { start: 0, end: 0 };
 
   function getElements() {
     return {
       titleInput: document.getElementById('doc-title-input'),
+      titleReadonly: document.getElementById('doc-title-readonly'),
       editorTextarea: document.getElementById('markdown-editor'),
       previewEl: document.getElementById('markdown-preview'),
       saveStatusBadge: document.getElementById('save-status-badge'),
@@ -81,8 +83,17 @@
 
   async function saveDocument(seq) {
     const client = window.supabaseClient;
-    const { titleInput, editorTextarea } = getElements();
-    if (!client || !docId || !isDocumentLoaded || !titleInput || !editorTextarea) return;
+    const { titleInput, titleReadonly, editorTextarea } = getElements();
+    if (
+      !client ||
+      !docId ||
+      !isDocumentLoaded ||
+      isReadOnlyMode ||
+      !titleInput ||
+      !editorTextarea
+    ) {
+      return;
+    }
 
     const title = titleInput.value.trim() || 'Untitled Document';
     const content = editorTextarea.value;
@@ -107,12 +118,13 @@
       return;
     }
 
+    if (titleReadonly) titleReadonly.textContent = title;
     document.title = `${title} — PairDocs`;
     setSaveStatus('All changes saved', 'badge-success');
   }
 
   function scheduleAutoSave() {
-    if (!isDocumentLoaded || !docId) return;
+    if (!isDocumentLoaded || isReadOnlyMode || !docId) return;
 
     const seq = ++saveSeq;
     clearTimeout(autoSaveTimer);
@@ -398,16 +410,19 @@
     }
 
     if (!doc) {
+      window.pairdocsDocumentUnavailable = true;
+      window.dispatchEvent(new CustomEvent('pairdocs:document-unavailable'));
       showWorkspaceError('Document not found or you do not have permission to view it.');
       setSaveStatus('Unavailable', 'badge-danger');
       return;
     }
 
-    const { titleInput, editorTextarea } = getElements();
+    const { titleInput, titleReadonly, editorTextarea } = getElements();
     const docTitle = doc.title || 'Untitled Document';
     const docContent = doc.content || '';
 
     if (titleInput) titleInput.value = docTitle;
+    if (titleReadonly) titleReadonly.textContent = docTitle;
     if (editorTextarea) editorTextarea.value = docContent;
 
     document.title = `${docTitle} — PairDocs`;
@@ -547,9 +562,13 @@
         renderPreview(nextContent);
       },
       setTitle: function (nextTitle) {
-        if (!titleInput) return;
-        titleInput.value = nextTitle;
+        if (titleInput) titleInput.value = nextTitle;
+        if (titleReadonly) titleReadonly.textContent = nextTitle || 'Untitled Document';
         document.title = `${nextTitle || 'Untitled Document'} — PairDocs`;
+      },
+      setReadOnly: function (readOnly) {
+        isReadOnlyMode = Boolean(readOnly);
+        setEditorEnabled(!isReadOnlyMode);
       }
     };
 

@@ -1277,6 +1277,209 @@ kbd,
   flex-shrink: 0;
 }
 
+/* Toggle Switch, Collaborators List, Toasts & Public Read-Only Mode
+   ========================================================================== */
+
+.owner-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.switch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.switch-control:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.switch-input {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--border-strong);
+  cursor: pointer;
+  transition: background-color var(--transition);
+  flex-shrink: 0;
+}
+
+.switch-input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--bg-page);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition);
+}
+
+.switch-input:checked {
+  background-color: var(--accent-blue);
+}
+
+.switch-input:checked::after {
+  transform: translateX(14px);
+}
+
+.switch-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.doc-title-readonly {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0.3125rem 0.25rem;
+  max-width: clamp(160px, 32vw, 420px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collaborators-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.collaborators-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.collaborator-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+}
+
+.collaborator-info {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.collaborator-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.collaborator-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collaborator-handle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.toast-container {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--accent-primary);
+  color: var(--text-inverse);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--transition), transform var(--transition);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast.is-error {
+  background-color: var(--accent-red);
+  border-color: #b91c1c;
+}
+
+/* Public Read-Only Reading View */
+body.is-public-readonly .workspace-split {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+body.is-public-readonly .workspace-editor-pane,
+body.is-public-readonly .preview-header,
+body.is-public-readonly .workspace-chat-pane,
+body.is-public-readonly #toggle-chat-btn,
+body.is-public-readonly #save-status-badge,
+body.is-public-readonly #owner-controls,
+body.is-public-readonly #doc-title-input {
+  display: none !important;
+}
+
+body.is-public-readonly #doc-title-readonly {
+  display: inline-block;
+}
+
+body.is-public-readonly .workspace-preview-pane {
+  width: 100%;
+  background-color: var(--bg-page);
+}
+
+body.is-public-readonly .markdown-preview {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 2.75rem 1.5rem 4rem;
+}
+
 @media (max-width: 1024px) {
   .workspace-chat-pane.is-open {
     position: fixed;
