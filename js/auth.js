@@ -70,6 +70,9 @@
     if (navUserMenu) navUserMenu.classList.add('hidden');
     if (onboardingModal) onboardingModal.classList.remove('is-open');
     if (googleSigninBtn) googleSigninBtn.disabled = false;
+
+    window.pairdocsAuthState = { session: null, profile: null };
+    window.dispatchEvent(new CustomEvent('pairdocs:signed-out'));
   }
 
   function renderProfileUI(profile) {
@@ -111,6 +114,13 @@
     if (dashboardFullname) {
       dashboardFullname.textContent = profile.full_name ? `, ${profile.full_name}` : '';
     }
+
+    window.pairdocsAuthState = { session: currentSession, profile };
+    window.dispatchEvent(
+      new CustomEvent('pairdocs:authenticated', {
+        detail: { session: currentSession, profile }
+      })
+    );
   }
 
   function openOnboardingModal() {

@@ -95,30 +95,78 @@ Write in pure Markdown with zero formatting lock-in.
     </div>
   </main>
 
-  <section id="authenticated-section" class="auth-dashboard hidden" aria-label="Signed in workspace overview">
+  <section id="authenticated-section" class="auth-dashboard hidden" aria-label="User document dashboard">
     <div class="container">
-      <div class="auth-dashboard-card">
-        <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
+      <div class="dashboard-header">
+        <div>
           <span class="badge badge-success">
             <span class="badge-dot" aria-hidden="true"></span>
-            Signed in
+            Workspace Ready
           </span>
-          <span id="dashboard-username" class="text-sm font-mono text-muted"></span>
+          <h1 class="dashboard-title">
+            Welcome back<span id="dashboard-fullname"></span>
+          </h1>
+          <p class="text-sm text-muted" style="margin: 0;">
+            Signed in as <span id="dashboard-username" class="font-mono"></span>
+          </p>
         </div>
 
-        <h1 class="mb-2" style="font-size: 1.5rem; letter-spacing: -0.025em; margin-top: 0;">
-          Welcome back<span id="dashboard-fullname"></span>.
-        </h1>
-        <p class="text-secondary mb-6" style="margin-top: 0;">
-          Your Markdown documents are ready. Open the workspace to write, edit, or collaborate.
-        </p>
-
-        <div class="flex items-center gap-3 flex-wrap">
-          <a href="workspace.html" class="btn btn-primary">Open Workspace &rarr;</a>
-        </div>
+        <button type="button" id="new-doc-btn" class="btn btn-primary">
+          + New Markdown Doc
+        </button>
       </div>
+
+      <div id="dashboard-error" class="alert-banner hidden" role="alert"></div>
+
+      <section class="dashboard-section" aria-labelledby="my-docs-heading">
+        <div class="dashboard-section-header">
+          <h2 id="my-docs-heading" class="dashboard-section-title">My Documents</h2>
+          <span id="my-docs-count" class="badge badge-neutral">0</span>
+        </div>
+        <div id="my-docs-grid" class="doc-grid">
+          <div class="doc-empty-state">Loading your documents...</div>
+        </div>
+      </section>
+
+      <section class="dashboard-section" aria-labelledby="shared-docs-heading">
+        <div class="dashboard-section-header">
+          <h2 id="shared-docs-heading" class="dashboard-section-title">Shared With Me</h2>
+          <span id="shared-docs-count" class="badge badge-neutral">0</span>
+        </div>
+        <div id="shared-docs-grid" class="doc-grid">
+          <div class="doc-empty-state">Loading shared documents...</div>
+        </div>
+      </section>
     </div>
   </section>
+
+  <!-- Delete Document Confirmation Modal -->
+  <div
+    id="delete-doc-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-doc-modal-title"
+  >
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="delete-doc-modal-title" class="modal-title">Delete Document</h2>
+        <button type="button" id="close-delete-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-secondary" style="margin: 0;">
+          Are you sure you want to permanently delete
+          <strong id="delete-doc-name" class="text-primary"></strong>?
+          This action cannot be undone.
+        </p>
+        <p id="delete-doc-error" class="form-feedback is-invalid hidden" role="alert"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancel-delete-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger btn-sm">Delete</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Non-dismissible First-Time @username Onboarding Modal -->
   <div
@@ -180,5 +228,6 @@ Write in pure Markdown with zero formatting lock-in.
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
 </body>
 </html>
