@@ -1,5 +1,5 @@
 /**
- * PairDocs — Real-Time Side Chat (Owner & Invited Collaborators)
+ * PairDocs: Real-Time Side Chat (Owner & Invited Collaborators)
  */
 (function () {
   const FALLBACK_AVATAR =

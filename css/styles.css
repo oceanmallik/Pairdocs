@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PairDocs — Warm Charcoal & Paper Theme Tokens + Editorial Word-Style UI
+   PairDocs: Warm Charcoal & Paper Theme Tokens + Editorial Word-Style UI
    ========================================================================== */
 
 :root {
@@ -10,7 +10,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', monospace;
 
-  /* Light Theme — Warm Paper */
+  /* Light Theme: Warm Paper */
   --bg: #f6f2ec;
   --surface: #faf7f2;
   --page: #ffffff;

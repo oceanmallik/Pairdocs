@@ -1,5 +1,5 @@
 /**
- * PairDocs — Theme Toggle, Side Panel Tabs (Chat | Markdown | Outline) & Status Bar
+ * PairDocs: Theme Toggle, Side Panel Tabs (Chat | Markdown | Outline) & Status Bar
  */
 (function () {
   'use strict';
@@ -159,7 +159,7 @@
       const emptyLi = document.createElement('li');
       emptyLi.className = 'text-xs text-muted';
       emptyLi.style.padding = '0.75rem';
-      emptyLi.textContent = 'Add headings (H1–H3) to build an outline.';
+      emptyLi.textContent = 'Add headings (H1 to H3) to build an outline.';
       outlineList.appendChild(emptyLi);
       return;
     }

@@ -1,5 +1,5 @@
 /**
- * PairDocs — Pure Markdown <-> HTML Converters, Pasted HTML Sanitizer & Round-Trip Self-Test
+ * PairDocs: Pure Markdown <-> HTML Converters, Pasted HTML Sanitizer & Round-Trip Self-Test
  *
  * Pure module with zero UI coupling.
  * Exposes window.PairDocsMarkdown = { mdToHtml, htmlToMd, sanitizePastedHtml, runRoundTripSelfTest }.
@@ -82,7 +82,7 @@
     // 8. Italic (*text*)
     text = text.replace(/(^|[^*])\*([^\n*][\s\S]*?[^\n*]|[^\n*])\*(?!\*)/g, '$1<em>$2</em>');
 
-    // 9. Tag chips (#tag) — only outside stashed tokens and tags
+    // 9. Tag chips (#tag), only outside stashed tokens and tags
     text = text.replace(/(^|\s)#([A-Za-z][A-Za-z0-9_-]*)(?=\s|$|[.,;:!?])/g, function (
       _m,
       lead,

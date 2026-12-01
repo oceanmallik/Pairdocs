@@ -1,5 +1,5 @@
 /**
- * PairDocs — Word-Style WYSIWYG Editor (Selection/Range APIs, Ribbon, Typing Shortcuts & 600ms Autosave)
+ * PairDocs: Word-Style WYSIWYG Editor (Selection/Range APIs, Ribbon, Typing Shortcuts & 600ms Autosave)
  */
 (function () {
   'use strict';
@@ -1256,7 +1256,7 @@
     }
 
     if (titleReadonly) titleReadonly.textContent = title;
-    document.title = `${title} — PairDocs`;
+    document.title = `${title} | PairDocs`;
     hasPendingLocalChanges = false;
     setSaveStatus('All changes saved', 'badge-success');
   }
@@ -1613,7 +1613,7 @@
 
     if (titleInput) titleInput.value = docTitle;
     if (titleReadonly) titleReadonly.textContent = docTitle;
-    document.title = `${docTitle} — PairDocs`;
+    document.title = `${docTitle} | PairDocs`;
 
     if (pageEl && window.PairDocsMarkdown) {
       pageEl.innerHTML = window.PairDocsMarkdown.mdToHtml(docContent);
@@ -1887,7 +1887,7 @@
         ) {
           titleInput.value = updatedDoc.title;
           if (titleReadonly) titleReadonly.textContent = updatedDoc.title || 'Untitled Document';
-          document.title = `${updatedDoc.title || 'Untitled Document'} — PairDocs`;
+          document.title = `${updatedDoc.title || 'Untitled Document'} | PairDocs`;
         }
 
         if (

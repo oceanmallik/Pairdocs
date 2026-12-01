@@ -1,5 +1,5 @@
 /**
- * PairDocs — Authenticated User Dashboard
+ * PairDocs: Authenticated User Dashboard
  */
 (function () {
   let currentUser = null;

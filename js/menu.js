@@ -1,5 +1,5 @@
 /**
- * PairDocs — Custom Right-Click & Long-Press Context Menu (Range/Selection APIs, ARIA & Keyboard Accessible)
+ * PairDocs: Custom Right-Click & Long-Press Context Menu (Range/Selection APIs, ARIA & Keyboard Accessible)
  */
 (function () {
   'use strict';

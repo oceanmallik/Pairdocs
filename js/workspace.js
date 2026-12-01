@@ -1,5 +1,5 @@
 /**
- * PairDocs — Workspace Roles, Collaborator Invitations & Public/Private View Toggle
+ * PairDocs: Workspace Roles, Collaborator Invitations & Public/Private View Toggle
  */
 (function () {
   const FALLBACK_AVATAR =

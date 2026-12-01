@@ -1,5 +1,5 @@
 /**
- * PairDocs — Supabase Client Initialization & Shared Toast Utility
+ * PairDocs: Supabase Client Initialization & Shared Toast Utility
  *
  * Replace SUPABASE_URL and SUPABASE_KEY with your Supabase project's
  * URL and Publishable (anon) Key from Project Settings -> API.

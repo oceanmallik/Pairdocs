@@ -1,5 +1,5 @@
 /**
- * PairDocs — Authentication & First-Time @username Onboarding
+ * PairDocs: Authentication & First-Time @username Onboarding
  */
 (function () {
   const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
@@ -147,7 +147,7 @@
       onboardingSubmitBtn.disabled = true;
       onboardingSubmitBtn.textContent = 'Complete Setup';
     }
-    setFeedback('3–20 lowercase letters, numbers, or underscores.', null);
+    setFeedback('3 to 20 lowercase letters, numbers, or underscores.', null);
     onboardingModal.classList.add('is-open');
 
     if (usernameInput) {
@@ -211,13 +211,13 @@
     if (onboardingSubmitBtn) onboardingSubmitBtn.disabled = true;
 
     if (!candidate) {
-      setFeedback('3–20 lowercase letters, numbers, or underscores.', null);
+      setFeedback('3 to 20 lowercase letters, numbers, or underscores.', null);
       return;
     }
 
     if (!USERNAME_REGEX.test(candidate)) {
       setFeedback(
-        'Use 3–20 lowercase letters (a–z), numbers (0–9), or underscores (_).',
+        'Use 3 to 20 lowercase letters (a to z), numbers (0 to 9), or underscores (_).',
         'is-invalid'
       );
       return;
@@ -239,7 +239,7 @@
     const candidate = usernameInput.value.trim().toLowerCase();
     if (!USERNAME_REGEX.test(candidate)) {
       setFeedback(
-        'Use 3–20 lowercase letters (a–z), numbers (0–9), or underscores (_).',
+        'Use 3 to 20 lowercase letters (a to z), numbers (0 to 9), or underscores (_).',
         'is-invalid'
       );
       return;
