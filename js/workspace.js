@@ -164,9 +164,10 @@
     }
 
     window.pairdocsWorkspaceRole = currentRole;
+    window.pairdocsRoleContext = { role: currentRole, user: currentUser, doc: currentDoc };
     window.dispatchEvent(
       new CustomEvent('pairdocs:role-resolved', {
-        detail: { role: currentRole, user: currentUser, doc: currentDoc }
+        detail: window.pairdocsRoleContext
       })
     );
 

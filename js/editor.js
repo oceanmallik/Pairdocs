@@ -9,6 +9,7 @@
   let saveSeq = 0;
   let isDocumentLoaded = false;
   let isReadOnlyMode = false;
+  let hasPendingLocalChanges = false;
   let savedSelection = { start: 0, end: 0 };
 
   function getElements() {
@@ -120,6 +121,7 @@
 
     if (titleReadonly) titleReadonly.textContent = title;
     document.title = `${title} — PairDocs`;
+    hasPendingLocalChanges = false;
     setSaveStatus('All changes saved', 'badge-success');
   }
 
@@ -127,6 +129,7 @@
     if (!isDocumentLoaded || isReadOnlyMode || !docId) return;
 
     const seq = ++saveSeq;
+    hasPendingLocalChanges = true;
     clearTimeout(autoSaveTimer);
     setSaveStatus('Saving...', 'badge-warning');
 
@@ -545,12 +548,6 @@
       exportBtn.addEventListener('click', handleExportMarkdown);
     }
 
-    if (toggleChatBtn && chatPane) {
-      toggleChatBtn.addEventListener('click', function () {
-        chatPane.classList.toggle('is-open');
-      });
-    }
-
     window.PairDocsEditor = {
       renderPreview: renderPreview,
       getContent: function () {
@@ -569,6 +566,37 @@
       setReadOnly: function (readOnly) {
         isReadOnlyMode = Boolean(readOnly);
         setEditorEnabled(!isReadOnlyMode);
+      },
+      applyRemoteUpdate: function (updatedDoc) {
+        if (!updatedDoc || hasPendingLocalChanges) return;
+
+        if (
+          typeof updatedDoc.title === 'string' &&
+          titleInput &&
+          updatedDoc.title !== titleInput.value
+        ) {
+          titleInput.value = updatedDoc.title;
+          if (titleReadonly) titleReadonly.textContent = updatedDoc.title || 'Untitled Document';
+          document.title = `${updatedDoc.title || 'Untitled Document'} — PairDocs`;
+        }
+
+        if (
+          typeof updatedDoc.content === 'string' &&
+          editorTextarea &&
+          updatedDoc.content !== editorTextarea.value
+        ) {
+          const prevStart = editorTextarea.selectionStart;
+          const prevEnd = editorTextarea.selectionEnd;
+          const prevScroll = editorTextarea.scrollTop;
+
+          editorTextarea.value = updatedDoc.content;
+          renderPreview(updatedDoc.content);
+
+          const clampedStart = Math.min(prevStart, updatedDoc.content.length);
+          const clampedEnd = Math.min(prevEnd, updatedDoc.content.length);
+          editorTextarea.setSelectionRange(clampedStart, clampedEnd);
+          editorTextarea.scrollTop = prevScroll;
+        }
       }
     };
 

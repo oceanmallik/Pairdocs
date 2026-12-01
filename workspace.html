@@ -55,7 +55,7 @@
 
       <button type="button" id="preview-public-btn" class="btn btn-ghost btn-sm hidden">Preview Public View</button>
       <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm">Export .md</button>
-      <button type="button" id="toggle-chat-btn" class="btn btn-ghost btn-sm">Chat</button>
+      <button type="button" id="toggle-chat-btn" class="btn btn-ghost btn-sm hidden">Chat</button>
       <button type="button" id="signout-btn" class="btn btn-ghost btn-sm hide-mobile">Sign Out</button>
     </div>
   </header>
@@ -115,21 +115,34 @@
     <!-- Collapsible Collaboration Chat Pane -->
     <aside id="workspace-chat-pane" class="workspace-chat-pane" aria-label="Collaboration chat">
       <div class="chat-header">
-        <span class="text-sm font-semibold">Discussion</span>
-        <span class="badge badge-neutral">Live</span>
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold">Chat</span>
+          <span id="chat-live-badge" class="badge badge-success">Live</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" id="chat-lock-btn" class="btn btn-secondary btn-sm hidden">Lock Chat</button>
+          <button type="button" id="close-chat-btn" class="btn btn-ghost btn-icon" aria-label="Collapse chat">&times;</button>
+        </div>
       </div>
+
+      <div id="chat-locked-banner" class="chat-locked-banner hidden" role="status">
+        Chat has been locked by the admin
+      </div>
+
       <div id="chat-messages" class="chat-messages">
-        <p class="text-xs text-muted">Document notes and collaborator messages appear here.</p>
+        <p class="text-xs text-muted">Loading messages...</p>
       </div>
+
       <form id="chat-form" class="chat-composer">
         <input
           type="text"
           id="chat-input"
           class="input"
           placeholder="Write a message..."
+          autocomplete="off"
           aria-label="Chat message"
         >
-        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        <button type="submit" id="chat-send-btn" class="btn btn-primary btn-sm">Send</button>
       </form>
     </aside>
   </div>
