@@ -68,6 +68,9 @@
       <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm" aria-label="Export document as Markdown" title="Download as .md file">
         Export .md
       </button>
+      <button type="button" id="export-docx-btn" class="btn btn-secondary btn-sm" aria-label="Export document as Word (.docx)" title="Download as MS Word (.docx)">
+        Export .docx
+      </button>
       <button type="button" id="toggle-panel-btn" class="btn btn-secondary btn-sm" aria-label="Toggle side panel" aria-expanded="false" title="Open or close Chat, Markdown, and Outline panel">
         Panel
       </button>
@@ -362,6 +365,83 @@
     </div>
   </div>
 
+  <!-- Export to MS Word (.docx) Modal Overlay -->
+  <div id="docx-export-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="docx-modal-title">
+    <div class="modal docx-modal">
+      <div class="modal-header">
+        <h2 id="docx-modal-title" class="modal-title">Export to MS Word (.docx)</h2>
+        <button type="button" id="close-docx-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="docx-export-form" novalidate>
+        <div class="modal-body">
+          <div class="docx-field-group">
+            <label for="docx-paper-size" class="form-label">Paper Size</label>
+            <select id="docx-paper-size" class="select">
+              <option value="A4" selected>A4 (210mm &times; 297mm / 8.27&Prime; &times; 11.69&Prime;)</option>
+              <option value="letter">Letter (8.5&Prime; &times; 11&Prime;)</option>
+              <option value="legal">Legal (8.5&Prime; &times; 14&Prime;)</option>
+              <option value="A5">A5 (148mm &times; 210mm / 5.83&Prime; &times; 8.27&Prime;)</option>
+            </select>
+          </div>
+
+          <div class="docx-field-group">
+            <span class="form-label">Orientation</span>
+            <div class="docx-segmented" role="radiogroup" aria-label="Page orientation">
+              <label class="docx-radio-card">
+                <input type="radio" name="docx-orientation" value="portrait" checked>
+                <span>Portrait</span>
+              </label>
+              <label class="docx-radio-card">
+                <input type="radio" name="docx-orientation" value="landscape">
+                <span>Landscape</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="docx-field-group">
+            <span class="form-label">Margins (inches)</span>
+            <div class="docx-preset-grid" role="group" aria-label="Margin presets">
+              <button type="button" class="docx-preset-btn is-active" data-margin-preset="normal" title="1.0&Prime; all sides">Normal</button>
+              <button type="button" class="docx-preset-btn" data-margin-preset="narrow" title="0.5&Prime; all sides">Narrow</button>
+              <button type="button" class="docx-preset-btn" data-margin-preset="moderate" title="1.0&Prime; Top/Bottom, 0.75&Prime; Left/Right">Moderate</button>
+              <button type="button" class="docx-preset-btn" data-margin-preset="wide" title="1.0&Prime; Top/Bottom, 1.5&Prime; Left/Right">Wide</button>
+              <button type="button" class="docx-preset-btn" data-margin-preset="custom" title="Custom inch margins">Custom</button>
+            </div>
+
+            <div class="docx-margins-grid">
+              <div class="docx-margin-field">
+                <label for="docx-margin-top">Top (in)</label>
+                <input type="number" id="docx-margin-top" class="input" min="0" max="4" step="0.05" value="1.0" required>
+              </div>
+              <div class="docx-margin-field">
+                <label for="docx-margin-bottom">Bottom (in)</label>
+                <input type="number" id="docx-margin-bottom" class="input" min="0" max="4" step="0.05" value="1.0" required>
+              </div>
+              <div class="docx-margin-field">
+                <label for="docx-margin-left">Left (in)</label>
+                <input type="number" id="docx-margin-left" class="input" min="0" max="4" step="0.05" value="1.0" required>
+              </div>
+              <div class="docx-margin-field">
+                <label for="docx-margin-right">Right (in)</label>
+                <input type="number" id="docx-margin-right" class="input" min="0" max="4" step="0.05" value="1.0" required>
+              </div>
+            </div>
+            <p id="docx-export-error" class="form-feedback is-invalid hidden" role="alert"></p>
+          </div>
+
+          <label class="docx-checkbox-row">
+            <input type="checkbox" id="docx-include-title" checked>
+            <span>Include document title as H1 heading at top</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-docx-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+          <button type="submit" id="download-docx-btn" class="btn btn-primary btn-sm">Download .docx</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Share / Invite Collaborators Modal Overlay -->
   <div id="share-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
     <div class="modal">
@@ -407,6 +487,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/markdown.js"></script>

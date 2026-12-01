@@ -31,6 +31,7 @@
       pageEl: document.getElementById('editor-page'),
       saveStatusBadge: document.getElementById('save-status-badge'),
       exportBtn: document.getElementById('export-md-btn'),
+      exportDocxBtn: document.getElementById('export-docx-btn'),
       errorBar: document.getElementById('workspace-error-bar'),
       errorText: document.getElementById('workspace-error-text'),
       styleSelect: document.getElementById('ribbon-style-select'),
@@ -53,7 +54,19 @@
       altForm: document.getElementById('alt-form'),
       altTextInput: document.getElementById('alt-text-input'),
       closeAltBtn: document.getElementById('close-alt-modal-btn'),
-      cancelAltBtn: document.getElementById('cancel-alt-modal-btn')
+      cancelAltBtn: document.getElementById('cancel-alt-modal-btn'),
+      docxModal: document.getElementById('docx-export-modal'),
+      docxForm: document.getElementById('docx-export-form'),
+      docxPaperSize: document.getElementById('docx-paper-size'),
+      docxMarginPresetBtns: document.querySelectorAll('#docx-export-modal [data-margin-preset]'),
+      docxMarginTop: document.getElementById('docx-margin-top'),
+      docxMarginBottom: document.getElementById('docx-margin-bottom'),
+      docxMarginLeft: document.getElementById('docx-margin-left'),
+      docxMarginRight: document.getElementById('docx-margin-right'),
+      docxIncludeTitle: document.getElementById('docx-include-title'),
+      docxExportError: document.getElementById('docx-export-error'),
+      closeDocxBtn: document.getElementById('close-docx-modal-btn'),
+      cancelDocxBtn: document.getElementById('cancel-docx-modal-btn')
     };
   }
 
@@ -83,7 +96,7 @@
   }
 
   function setEditorEnabled(enabled) {
-    const { titleInput, pageEl, exportBtn, styleSelect, ribbonBtns } = getElements();
+    const { titleInput, pageEl, exportBtn, exportDocxBtn, styleSelect, ribbonBtns } = getElements();
     if (titleInput) titleInput.disabled = !enabled;
     if (pageEl) {
       pageEl.setAttribute('contenteditable', enabled ? 'true' : 'false');
@@ -92,6 +105,7 @@
       });
     }
     if (exportBtn) exportBtn.disabled = !isDocumentLoaded;
+    if (exportDocxBtn) exportDocxBtn.disabled = !isDocumentLoaded;
     if (styleSelect) styleSelect.disabled = !enabled;
     ribbonBtns.forEach(function (btn) {
       btn.disabled = !enabled;
@@ -1286,23 +1300,17 @@
      ======================================================================== */
 
   function sanitizeFilename(rawTitle) {
-    const cleaned = (rawTitle || 'untitled-document')
+    const cleaned = (rawTitle || 'Untitled-Document')
       .trim()
-      .replace(/\.md$/i, '')
+      .replace(/\.(md|docx)$/i, '')
       .toLowerCase()
       .replace(/[^a-z0-9._-]+/g, '-')
       .replace(/^-+|-+$/g, '');
-    return cleaned || 'document';
+    return cleaned || 'untitled-document';
   }
 
-  function handleExportMarkdown() {
-    const { titleInput } = getElements();
-    const mdContent = getMarkdown();
-    const filename = `${sanitizeFilename(titleInput ? titleInput.value : '')}.md`;
-
-    const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
+  function triggerBlobDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
@@ -1313,9 +1321,225 @@
     setTimeout(function () {
       URL.revokeObjectURL(url);
     }, 0);
+  }
+
+  function handleExportMarkdown() {
+    const { titleInput, titleReadonly } = getElements();
+    const rawTitle =
+      (titleInput ? titleInput.value : '') ||
+      (titleReadonly ? titleReadonly.textContent : '');
+    const mdContent = getMarkdown();
+    const filename = `${sanitizeFilename(rawTitle)}.md`;
+
+    const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
+    triggerBlobDownload(blob, filename);
 
     if (typeof window.showToast === 'function') {
       window.showToast(`Exported ${filename}`, 'success');
+    }
+  }
+
+  function renderSanitizedHtmlForDocx(mdContent) {
+    let html = '';
+    if (
+      window.marked &&
+      typeof window.marked.parse === 'function' &&
+      window.DOMPurify &&
+      typeof window.DOMPurify.sanitize === 'function'
+    ) {
+      html = window.DOMPurify.sanitize(window.marked.parse(mdContent));
+    } else if (window.PairDocsMarkdown && typeof window.PairDocsMarkdown.mdToHtml === 'function') {
+      html = window.PairDocsMarkdown.mdToHtml(mdContent);
+    }
+
+    // Replace interactive HTML checkboxes with Unicode symbols so Word displays task items cleanly
+    return html
+      .replace(/<input[^>]*type=["']checkbox["'][^>]*checked[^>]*>/gi, '&#9745; ')
+      .replace(/<input[^>]*type=["']checkbox["'][^>]*>/gi, '&#9744; ');
+  }
+
+  const DOCX_MARGIN_PRESETS = {
+    normal: { top: 1.0, right: 1.0, bottom: 1.0, left: 1.0, label: 'Normal' },
+    narrow: { top: 0.5, right: 0.5, bottom: 0.5, left: 0.5, label: 'Narrow' },
+    moderate: { top: 1.0, right: 0.75, bottom: 1.0, left: 0.75, label: 'Moderate' },
+    wide: { top: 1.0, right: 1.5, bottom: 1.0, left: 1.5, label: 'Wide' },
+    custom: { label: 'Custom' }
+  };
+
+  const DOCX_PAPER_LABELS = {
+    A4: 'A4',
+    letter: 'Letter',
+    legal: 'Legal',
+    A5: 'A5'
+  };
+
+  let activeMarginPreset = 'normal';
+
+  function setMarginPresetUI(presetKey) {
+    const {
+      docxMarginPresetBtns,
+      docxMarginTop,
+      docxMarginBottom,
+      docxMarginLeft,
+      docxMarginRight
+    } = getElements();
+
+    activeMarginPreset = DOCX_MARGIN_PRESETS[presetKey] ? presetKey : 'custom';
+
+    docxMarginPresetBtns.forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-margin-preset') === activeMarginPreset);
+    });
+
+    const preset = DOCX_MARGIN_PRESETS[activeMarginPreset];
+    if (preset && presetKey !== 'custom') {
+      if (docxMarginTop) docxMarginTop.value = String(preset.top);
+      if (docxMarginBottom) docxMarginBottom.value = String(preset.bottom);
+      if (docxMarginLeft) docxMarginLeft.value = String(preset.left);
+      if (docxMarginRight) docxMarginRight.value = String(preset.right);
+    }
+  }
+
+  function openDocxExportModal() {
+    const { docxModal, docxExportError, docxPaperSize } = getElements();
+    if (!docxModal || !isDocumentLoaded) return;
+
+    if (docxExportError) {
+      docxExportError.textContent = '';
+      docxExportError.classList.add('hidden');
+    }
+
+    docxModal.classList.add('is-open');
+    setTimeout(function () {
+      if (docxPaperSize) docxPaperSize.focus();
+    }, 40);
+  }
+
+  function closeDocxExportModal() {
+    const { docxModal } = getElements();
+    if (docxModal) docxModal.classList.remove('is-open');
+  }
+
+  function inchesToTwips(inches) {
+    return Math.round(inches * 1440);
+  }
+
+  function handleExportDocxSubmit(event) {
+    event.preventDefault();
+
+    const {
+      titleInput,
+      titleReadonly,
+      docxPaperSize,
+      docxMarginTop,
+      docxMarginBottom,
+      docxMarginLeft,
+      docxMarginRight,
+      docxIncludeTitle,
+      docxExportError
+    } = getElements();
+
+    if (!window.htmlDocx || typeof window.htmlDocx.asBlob !== 'function') {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Word export library failed to load. Please refresh and try again.', 'error');
+      }
+      return;
+    }
+
+    const topIn = parseFloat(docxMarginTop ? docxMarginTop.value : '1');
+    const bottomIn = parseFloat(docxMarginBottom ? docxMarginBottom.value : '1');
+    const leftIn = parseFloat(docxMarginLeft ? docxMarginLeft.value : '1');
+    const rightIn = parseFloat(docxMarginRight ? docxMarginRight.value : '1');
+
+    if (
+      [topIn, bottomIn, leftIn, rightIn].some(function (val) {
+        return !Number.isFinite(val) || val < 0 || val > 4;
+      })
+    ) {
+      if (docxExportError) {
+        docxExportError.textContent = 'Margins must be between 0 and 4 inches.';
+        docxExportError.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (docxExportError) {
+      docxExportError.textContent = '';
+      docxExportError.classList.add('hidden');
+    }
+
+    const paperSize = (docxPaperSize && docxPaperSize.value) || 'A4';
+    const orientationInput = document.querySelector('input[name="docx-orientation"]:checked');
+    const orientation = orientationInput ? orientationInput.value : 'portrait';
+    const includeTitle = docxIncludeTitle ? docxIncludeTitle.checked : true;
+
+    const marginsTwips = {
+      top: inchesToTwips(topIn),
+      right: inchesToTwips(rightIn),
+      bottom: inchesToTwips(bottomIn),
+      left: inchesToTwips(leftIn)
+    };
+
+    const docTitle =
+      (titleInput ? titleInput.value.trim() : '') ||
+      (titleReadonly ? titleReadonly.textContent.trim() : '') ||
+      'Untitled Document';
+    const filename = `${sanitizeFilename(docTitle)}.docx`;
+    const mdContent = getMarkdown();
+    const renderedBodyHtml = renderSanitizedHtmlForDocx(mdContent);
+    const titleHeadingHtml = includeTitle ? `<h1>${escapeHtml(docTitle)}</h1>` : '';
+
+    const fullHtmlString = [
+      '<!DOCTYPE html>',
+      '<html>',
+      '<head>',
+      '<meta charset="utf-8">',
+      '<style>',
+      `@page { size: ${paperSize} ${orientation}; margin: ${topIn}in ${rightIn}in ${bottomIn}in ${leftIn}in; }`,
+      "body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1f2937; }",
+      'h1 { font-size: 22pt; font-weight: bold; color: #111827; margin: 0 0 12pt; border-bottom: 1pt solid #d1d5db; padding-bottom: 4pt; }',
+      'h2 { font-size: 16pt; font-weight: bold; color: #1f2937; margin: 14pt 0 6pt; }',
+      'h3 { font-size: 13pt; font-weight: bold; color: #374151; margin: 12pt 0 4pt; }',
+      'p { margin: 0 0 8pt; }',
+      'a { color: #2563eb; text-decoration: underline; }',
+      'ul, ol { margin: 0 0 8pt 18pt; }',
+      'li { margin-bottom: 3pt; }',
+      'table { border-collapse: collapse; width: 100%; margin: 10pt 0; }',
+      'th, td { border: 1pt solid #cbd5e1; padding: 5pt 8pt; text-align: left; vertical-align: top; }',
+      'th { background-color: #f1f5f9; font-weight: bold; }',
+      "pre { background-color: #f3f4f6; border: 1pt solid #e5e7eb; padding: 8pt 10pt; font-family: Consolas, 'Courier New', monospace; font-size: 9.5pt; white-space: pre-wrap; margin: 8pt 0; }",
+      "code { background-color: #f3f4f6; font-family: Consolas, 'Courier New', monospace; font-size: 9.5pt; padding: 1pt 3pt; }",
+      'blockquote { border-left: 3pt solid #9ca3af; padding: 4pt 0 4pt 10pt; margin: 8pt 0 8pt 4pt; color: #4b5563; background-color: #f9fafb; }',
+      'img { max-width: 100%; height: auto; }',
+      'hr { border: 0; border-top: 1pt solid #d1d5db; margin: 12pt 0; }',
+      '</style>',
+      '</head>',
+      '<body>',
+      titleHeadingHtml,
+      renderedBodyHtml,
+      '</body>',
+      '</html>'
+    ].join('\n');
+
+    try {
+      const docxBlob = window.htmlDocx.asBlob(fullHtmlString, {
+        orientation: orientation,
+        margins: marginsTwips
+      });
+      triggerBlobDownload(docxBlob, filename);
+      closeDocxExportModal();
+
+      const paperLabel = DOCX_PAPER_LABELS[paperSize] || paperSize;
+      const presetLabel =
+        (DOCX_MARGIN_PRESETS[activeMarginPreset] && DOCX_MARGIN_PRESETS[activeMarginPreset].label) ||
+        'Custom';
+      const orientNote = orientation === 'landscape' ? ' Landscape' : '';
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Exported ${paperLabel}${orientNote} (${presetLabel} margins) .docx`, 'success');
+      }
+    } catch (err) {
+      if (typeof window.showToast === 'function') {
+        window.showToast((err && err.message) || 'Failed to export .docx file.', 'error');
+      }
     }
   }
 
@@ -1452,6 +1676,7 @@
       styleSelect,
       ribbonBtns,
       exportBtn,
+      exportDocxBtn,
       postimagesModal,
       postimagesForm,
       closePostimagesBtn,
@@ -1463,7 +1688,16 @@
       altModal,
       altForm,
       closeAltBtn,
-      cancelAltBtn
+      cancelAltBtn,
+      docxModal,
+      docxForm,
+      docxMarginPresetBtns,
+      docxMarginTop,
+      docxMarginBottom,
+      docxMarginLeft,
+      docxMarginRight,
+      closeDocxBtn,
+      cancelDocxBtn
     } = getElements();
 
     if (pageEl) {
@@ -1555,6 +1789,27 @@
       exportBtn.addEventListener('click', handleExportMarkdown);
     }
 
+    if (exportDocxBtn) {
+      exportDocxBtn.addEventListener('click', openDocxExportModal);
+    }
+
+    if (docxForm) docxForm.addEventListener('submit', handleExportDocxSubmit);
+    if (closeDocxBtn) closeDocxBtn.addEventListener('click', closeDocxExportModal);
+    if (cancelDocxBtn) cancelDocxBtn.addEventListener('click', closeDocxExportModal);
+
+    docxMarginPresetBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setMarginPresetUI(btn.getAttribute('data-margin-preset'));
+      });
+    });
+
+    [docxMarginTop, docxMarginBottom, docxMarginLeft, docxMarginRight].forEach(function (inputEl) {
+      if (!inputEl) return;
+      inputEl.addEventListener('input', function () {
+        setMarginPresetUI('custom');
+      });
+    });
+
     if (postimagesForm) postimagesForm.addEventListener('submit', handlePostimagesSubmit);
     if (closePostimagesBtn) closePostimagesBtn.addEventListener('click', closePostimagesModal);
     if (cancelPostimagesBtn) cancelPostimagesBtn.addEventListener('click', closePostimagesModal);
@@ -1567,13 +1822,14 @@
     if (closeAltBtn) closeAltBtn.addEventListener('click', closeAltModal);
     if (cancelAltBtn) cancelAltBtn.addEventListener('click', closeAltModal);
 
-    [postimagesModal, linkModal, altModal].forEach(function (modalEl) {
+    [postimagesModal, linkModal, altModal, docxModal].forEach(function (modalEl) {
       if (!modalEl) return;
       modalEl.addEventListener('click', function (event) {
         if (event.target === modalEl) {
           if (modalEl === postimagesModal) closePostimagesModal();
           else if (modalEl === linkModal) closeLinkModal();
           else if (modalEl === altModal) closeAltModal();
+          else if (modalEl === docxModal) closeDocxExportModal();
         }
       });
     });
@@ -1583,6 +1839,7 @@
       if (postimagesModal && postimagesModal.classList.contains('is-open')) closePostimagesModal();
       if (linkModal && linkModal.classList.contains('is-open')) closeLinkModal();
       if (altModal && altModal.classList.contains('is-open')) closeAltModal();
+      if (docxModal && docxModal.classList.contains('is-open')) closeDocxExportModal();
     });
 
     window.PairDocsEditor = {
