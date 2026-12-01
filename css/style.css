@@ -828,6 +828,123 @@ kbd,
   gap: 0.5rem;
 }
 
+/* Auth Navigation, Onboarding & Dashboard
+   ========================================================================== */
+
+.nav-user-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+}
+
+.user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  flex-shrink: 0;
+}
+
+.user-handle {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.username-input-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.username-input-group:hover {
+  border-color: var(--border-strong);
+}
+
+.username-input-group:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+}
+
+.username-prefix {
+  padding: 0.5625rem 0.625rem 0.5625rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  border-right: 1px solid var(--border-color);
+  user-select: none;
+}
+
+.username-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  padding: 0.5625rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.username-input:focus {
+  outline: none;
+}
+
+.form-feedback {
+  margin-top: 0.5rem;
+  min-height: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.form-feedback.is-valid {
+  color: var(--accent-green);
+}
+
+.form-feedback.is-invalid {
+  color: var(--accent-red);
+}
+
+.form-feedback.is-checking {
+  color: var(--text-secondary);
+}
+
+.auth-dashboard {
+  flex: 1 1 auto;
+  padding: 3.5rem 0 4.5rem;
+}
+
+.auth-dashboard-card {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-page);
+  box-shadow: var(--shadow-sm);
+}
+
 /* Footer
    ========================================================================== */
 

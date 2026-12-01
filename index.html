@@ -27,12 +27,25 @@
 
       <nav class="header-nav" aria-label="Primary navigation">
         <a href="privacy.html" class="nav-link">Privacy</a>
-        <a href="workspace.html" class="btn btn-secondary btn-sm">Open Workspace</a>
+
+        <div id="nav-user-menu" class="nav-user-menu hidden">
+          <div class="user-chip">
+            <img
+              id="nav-user-avatar"
+              class="user-avatar"
+              src=""
+              alt="User avatar"
+              referrerpolicy="no-referrer"
+            >
+            <span id="nav-user-username" class="user-handle font-mono">@user</span>
+          </div>
+          <button type="button" id="signout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+        </div>
       </nav>
     </div>
   </header>
 
-  <main class="hero-section">
+  <main id="hero-section" class="hero-section">
     <div class="container">
       <div class="hero-inner">
         <span class="badge badge-neutral">
@@ -58,6 +71,7 @@
             </svg>
             <span>Continue with Google</span>
           </button>
+          <p id="auth-error" class="form-feedback is-invalid hidden" role="alert"></p>
           <p class="hero-note">
             Sign in with Google to access your documents. Read our
             <a href="privacy.html" style="text-decoration: underline;">Privacy Policy</a>.
@@ -80,6 +94,79 @@ Write in pure Markdown with zero formatting lock-in.
       </div>
     </div>
   </main>
+
+  <section id="authenticated-section" class="auth-dashboard hidden" aria-label="Signed in workspace overview">
+    <div class="container">
+      <div class="auth-dashboard-card">
+        <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
+          <span class="badge badge-success">
+            <span class="badge-dot" aria-hidden="true"></span>
+            Signed in
+          </span>
+          <span id="dashboard-username" class="text-sm font-mono text-muted"></span>
+        </div>
+
+        <h1 class="mb-2" style="font-size: 1.5rem; letter-spacing: -0.025em; margin-top: 0;">
+          Welcome back<span id="dashboard-fullname"></span>.
+        </h1>
+        <p class="text-secondary mb-6" style="margin-top: 0;">
+          Your Markdown documents are ready. Open the workspace to write, edit, or collaborate.
+        </p>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <a href="workspace.html" class="btn btn-primary">Open Workspace &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Non-dismissible First-Time @username Onboarding Modal -->
+  <div
+    id="onboarding-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-modal-title"
+  >
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="onboarding-modal-title" class="modal-title">Choose your @username</h2>
+        <span class="badge badge-neutral">Required</span>
+      </div>
+      <form id="onboarding-form" novalidate>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-4" style="margin-top: 0;">
+            Before entering PairDocs, pick a unique handle so collaborators can find and mention you.
+          </p>
+
+          <label for="onboarding-username-input" class="form-label">Username</label>
+          <div class="username-input-group">
+            <span class="username-prefix" aria-hidden="true">@</span>
+            <input
+              type="text"
+              id="onboarding-username-input"
+              class="username-input"
+              placeholder="your_handle"
+              minlength="3"
+              maxlength="20"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            >
+          </div>
+          <p id="username-feedback" class="form-feedback" aria-live="polite">
+            3–20 lowercase letters, numbers, or underscores.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" id="onboarding-submit-btn" class="btn btn-primary w-full" disabled>
+            Complete Setup
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="container site-footer-inner">
