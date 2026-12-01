@@ -1485,7 +1485,7 @@
     const fontConfig = DOCX_FONT_FAMILIES[fontKey] || DOCX_FONT_FAMILIES.default;
     const orientationInput = document.querySelector('input[name="docx-orientation"]:checked');
     const orientation = orientationInput ? orientationInput.value : 'portrait';
-    const includeTitle = docxIncludeTitle ? docxIncludeTitle.checked : true;
+    const includeTitle = docxIncludeTitle ? docxIncludeTitle.checked : false;
 
     const marginsTwips = {
       top: inchesToTwips(topIn),
