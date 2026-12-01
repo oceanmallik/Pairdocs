@@ -18,14 +18,23 @@
     return {
       ownerControls: document.getElementById('owner-controls'),
       publicToggleInput: document.getElementById('public-toggle-input'),
+      publicToggleIcon: document.getElementById('public-toggle-icon'),
       publicToggleLabel: document.getElementById('public-toggle-label'),
       docLockBtn: document.getElementById('doc-lock-btn'),
+      docLockIcon: document.getElementById('doc-lock-icon'),
       ownerLockedBadge: document.getElementById('owner-locked-badge'),
       docLockedBanner: document.getElementById('doc-locked-banner'),
       copyShareLinkBtn: document.getElementById('copy-share-link-btn'),
+      modalCopyShareLinkBtn: document.getElementById('modal-copy-share-link-btn'),
       openShareModalBtn: document.getElementById('open-share-modal-btn'),
       previewPublicBtn: document.getElementById('preview-public-btn'),
+      previewPublicLabel: document.getElementById('preview-public-label'),
       signoutBtn: document.getElementById('signout-btn'),
+      moreDropdownDivider: document.getElementById('more-dropdown-divider'),
+      exportDropdown: document.getElementById('export-dropdown'),
+      exportDropdownBtn: document.getElementById('export-dropdown-btn'),
+      moreDropdown: document.getElementById('more-dropdown'),
+      moreDropdownBtn: document.getElementById('more-dropdown-btn'),
       shareModalOverlay: document.getElementById('share-modal-overlay'),
       closeShareModalBtn: document.getElementById('close-share-modal-btn'),
       cancelShareModalBtn: document.getElementById('cancel-share-modal-btn'),
@@ -76,14 +85,24 @@
   }
 
   function applyDocLockUI() {
-    const { docLockBtn, ownerLockedBadge, docLockedBanner } = getElements();
+    const { docLockBtn, docLockIcon, ownerLockedBadge, docLockedBanner } = getElements();
     const isDocLocked = Boolean(currentDoc && currentDoc.doc_locked);
     const isOwner = currentRole === 'owner';
     const isCollaborator = currentRole === 'collaborator';
 
     if (docLockBtn) {
+      const label = isDocLocked ? 'Unlock Editing' : 'Lock Editing';
       docLockBtn.classList.toggle('hidden', !isOwner);
-      docLockBtn.textContent = isDocLocked ? 'Unlock Editing' : 'Lock Editing';
+      docLockBtn.classList.toggle('is-locked', isDocLocked);
+      docLockBtn.setAttribute('title', label);
+      docLockBtn.setAttribute('aria-label', label);
+      docLockBtn.setAttribute('aria-pressed', isDocLocked ? 'true' : 'false');
+    }
+
+    if (docLockIcon) {
+      docLockIcon.innerHTML = isDocLocked
+        ? '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>'
+        : '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
     }
 
     if (ownerLockedBadge) {
@@ -101,7 +120,7 @@
   }
 
   function applyPublicReadOnlyUI(readOnly) {
-    const { previewPublicBtn } = getElements();
+    const { previewPublicBtn, previewPublicLabel } = getElements();
 
     document.body.classList.toggle('is-public-readonly', readOnly);
 
@@ -109,25 +128,39 @@
       window.PairDocsUI.closePanel();
     }
 
-    if (previewPublicBtn) {
-      previewPublicBtn.textContent = readOnly ? 'Exit Public Preview' : 'Preview Public';
+    const label = readOnly ? 'Exit Public Preview' : 'Preview Public';
+    if (previewPublicLabel) {
+      previewPublicLabel.textContent = label;
+    } else if (previewPublicBtn) {
+      previewPublicBtn.textContent = label;
     }
 
     applyDocLockUI();
   }
 
   function updateVisibilityToggleUI(isPublic) {
-    const { publicToggleInput, publicToggleLabel } = getElements();
+    const { publicToggleInput, publicToggleIcon, publicToggleLabel } = getElements();
     if (publicToggleInput) {
       publicToggleInput.checked = Boolean(isPublic);
     }
     if (publicToggleLabel) {
       publicToggleLabel.textContent = isPublic ? 'Public' : 'Private';
     }
+    if (publicToggleIcon) {
+      publicToggleIcon.innerHTML = isPublic
+        ? '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>'
+        : '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
+    }
   }
 
   function renderRoleUI() {
-    const { ownerControls, previewPublicBtn, signoutBtn, chatTabBtn } = getElements();
+    const {
+      ownerControls,
+      previewPublicBtn,
+      signoutBtn,
+      moreDropdownDivider,
+      chatTabBtn
+    } = getElements();
 
     const isOwner = currentRole === 'owner';
     const isMember = currentRole === 'owner' || currentRole === 'collaborator';
@@ -146,6 +179,10 @@
 
     if (signoutBtn) {
       signoutBtn.classList.toggle('hidden', !currentUser);
+    }
+
+    if (moreDropdownDivider) {
+      moreDropdownDivider.classList.toggle('hidden', !currentUser);
     }
 
     updateVisibilityToggleUI(currentDoc && currentDoc.is_public);
@@ -580,18 +617,71 @@
     setInviteFeedback('');
   }
 
+  function closeAllHeaderDropdowns(exceptEl) {
+    const { exportDropdown, exportDropdownBtn, moreDropdown, moreDropdownBtn } = getElements();
+    [
+      { wrap: exportDropdown, btn: exportDropdownBtn },
+      { wrap: moreDropdown, btn: moreDropdownBtn }
+    ].forEach(function (pair) {
+      if (!pair.wrap || pair.wrap === exceptEl) return;
+      pair.wrap.classList.remove('is-open');
+      if (pair.btn) pair.btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function setupHeaderDropdown(wrapEl, btnEl) {
+    if (!wrapEl || !btnEl) return;
+
+    btnEl.addEventListener('click', function (event) {
+      event.stopPropagation();
+      const willOpen = !wrapEl.classList.contains('is-open');
+      closeAllHeaderDropdowns(wrapEl);
+      wrapEl.classList.toggle('is-open', willOpen);
+      btnEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    const menu = wrapEl.querySelector('.dropdown-menu');
+    if (menu) {
+      menu.addEventListener('click', function (event) {
+        if (event.target.closest('.dropdown-item')) {
+          closeAllHeaderDropdowns(null);
+        }
+      });
+    }
+  }
+
   function initWorkspace() {
     const {
       publicToggleInput,
       docLockBtn,
       copyShareLinkBtn,
+      modalCopyShareLinkBtn,
       openShareModalBtn,
       previewPublicBtn,
+      exportDropdown,
+      exportDropdownBtn,
+      moreDropdown,
+      moreDropdownBtn,
       shareModalOverlay,
       closeShareModalBtn,
       cancelShareModalBtn,
       inviteForm
     } = getElements();
+
+    setupHeaderDropdown(exportDropdown, exportDropdownBtn);
+    setupHeaderDropdown(moreDropdown, moreDropdownBtn);
+
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.header-dropdown')) {
+        closeAllHeaderDropdowns(null);
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeAllHeaderDropdowns(null);
+      }
+    });
 
     if (publicToggleInput) {
       publicToggleInput.addEventListener('change', handleTogglePublic);
@@ -603,6 +693,10 @@
 
     if (copyShareLinkBtn) {
       copyShareLinkBtn.addEventListener('click', handleCopyShareLink);
+    }
+
+    if (modalCopyShareLinkBtn) {
+      modalCopyShareLinkBtn.addEventListener('click', handleCopyShareLink);
     }
 
     if (openShareModalBtn) {

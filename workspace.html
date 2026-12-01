@@ -22,11 +22,15 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="workspace-body">
-  <!-- Top Bar -->
+  <!-- Top Bar (3 Balanced Flex Zones) -->
   <header class="workspace-header">
+    <!-- Left Zone: Identity & Save Status -->
     <div class="workspace-header-left">
-      <a href="index.html" class="btn btn-ghost btn-sm" aria-label="Back to Dashboard" title="Back to Dashboard">
-        &larr; <span class="hide-mobile">Dashboard</span>
+      <a href="index.html" class="btn btn-ghost btn-icon" aria-label="Back to Dashboard" title="Back to Dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
       </a>
 
       <input
@@ -39,45 +43,182 @@
       >
       <span id="doc-title-readonly" class="doc-title-readonly hidden">Untitled Document</span>
 
-      <span id="save-status-badge" class="badge badge-neutral" aria-live="polite">Loading…</span>
-      <span id="owner-locked-badge" class="badge badge-warning hidden">Locked for collaborators</span>
+      <span id="save-status-badge" class="badge badge-neutral save-status-badge" aria-live="polite" title="Save status">
+        <svg id="save-status-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+        </svg>
+        <span id="save-status-text">Loading…</span>
+      </span>
+
+      <span id="owner-locked-badge" class="badge badge-warning hidden" title="Document editing is locked for collaborators">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span class="hide-mobile">Locked</span>
+      </span>
     </div>
 
-    <div class="workspace-header-right flex-wrap">
+    <!-- Middle/Right Primary Zone: Collaboration -->
+    <div class="workspace-header-center">
       <div id="owner-controls" class="owner-controls hidden">
         <label class="switch-control" title="Toggle Private or Public access">
           <input type="checkbox" id="public-toggle-input" class="switch-input" aria-label="Make document public">
+          <svg id="public-toggle-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
           <span id="public-toggle-label">Private</span>
         </label>
-        <button type="button" id="doc-lock-btn" class="btn btn-secondary btn-sm" aria-label="Lock or unlock document editing" title="Lock or unlock document editing for collaborators">
-          Lock Editing
+
+        <button
+          type="button"
+          id="doc-lock-btn"
+          class="btn btn-secondary btn-icon lock-toggle-btn"
+          aria-label="Lock Editing"
+          title="Lock Editing"
+        >
+          <svg id="doc-lock-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          </svg>
         </button>
-        <button type="button" id="copy-share-link-btn" class="btn btn-secondary btn-sm" aria-label="Copy share link" title="Copy document link">
-          Copy link
+
+        <button
+          type="button"
+          id="copy-share-link-btn"
+          class="btn btn-secondary btn-icon hide-tablet-down"
+          aria-label="Copy share link"
+          title="Copy share link"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
         </button>
-        <button type="button" id="open-share-modal-btn" class="btn btn-primary btn-sm" aria-label="Share or invite collaborators" title="Invite collaborators by @username">
-          Share / Invite
+
+        <button
+          type="button"
+          id="open-share-modal-btn"
+          class="btn btn-primary btn-sm"
+          aria-label="Share document and invite collaborators"
+          title="Share & invite collaborators"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Share</span>
         </button>
       </div>
+    </div>
 
-      <button type="button" id="preview-public-btn" class="btn btn-ghost btn-sm hidden" aria-label="Preview public reading view" title="Preview how public visitors see this document">
-        Preview Public
+    <!-- Far-Right Utility Zone: Grouped Dropdowns -->
+    <div class="workspace-header-right">
+      <div id="export-dropdown" class="header-dropdown">
+        <button
+          type="button"
+          id="export-dropdown-btn"
+          class="btn btn-secondary btn-sm"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-label="Export options"
+          title="Export document (.md or .docx)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hide-mobile">Export</span>
+          <span aria-hidden="true" style="font-size: 0.7em;">&#9662;</span>
+        </button>
+        <div id="export-dropdown-menu" class="dropdown-menu" role="menu" aria-labelledby="export-dropdown-btn">
+          <button type="button" id="export-md-btn" class="dropdown-item" role="menuitem">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Export Markdown (.md)</span>
+          </button>
+          <button type="button" id="export-docx-btn" class="dropdown-item" role="menuitem">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="14" y2="17"></line>
+            </svg>
+            <span>Export MS Word (.docx)</span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="toggle-panel-btn"
+        class="btn btn-secondary btn-sm"
+        aria-label="Toggle side panel"
+        aria-expanded="false"
+        title="Open or close Chat, Markdown, and Outline drawer"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="15" y1="3" x2="15" y2="21"></line>
+        </svg>
+        <span class="hide-mobile">Panel</span>
       </button>
-      <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-sm" aria-label="Toggle light or dark theme" title="Toggle light/dark theme">
-        Theme
-      </button>
-      <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm" aria-label="Export document as Markdown" title="Download as .md file">
-        Export .md
-      </button>
-      <button type="button" id="export-docx-btn" class="btn btn-secondary btn-sm" aria-label="Export document as Word (.docx)" title="Download as MS Word (.docx)">
-        Export .docx
-      </button>
-      <button type="button" id="toggle-panel-btn" class="btn btn-secondary btn-sm" aria-label="Toggle side panel" aria-expanded="false" title="Open or close Chat, Markdown, and Outline panel">
-        Panel
-      </button>
-      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm hide-mobile" aria-label="Sign out">
-        Sign Out
-      </button>
+
+      <div id="more-dropdown" class="header-dropdown">
+        <button
+          type="button"
+          id="more-dropdown-btn"
+          class="btn btn-ghost btn-icon"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-label="More workspace options"
+          title="More options"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="1"></circle>
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="12" cy="19" r="1"></circle>
+          </svg>
+        </button>
+        <div id="more-dropdown-menu" class="dropdown-menu" role="menu" aria-labelledby="more-dropdown-btn">
+          <button type="button" id="preview-public-btn" class="dropdown-item hidden" role="menuitem">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span id="preview-public-label">Preview Public</span>
+          </button>
+          <button type="button" id="theme-toggle-btn" class="dropdown-item" role="menuitem">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <span id="theme-toggle-label">Theme</span>
+          </button>
+          <div id="more-dropdown-divider" class="dropdown-divider"></div>
+          <button type="button" id="signout-btn" class="dropdown-item is-danger" role="menuitem">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -462,6 +603,17 @@
         <button type="button" id="close-share-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
+        <div class="share-link-banner">
+          <span class="text-xs text-muted">Anyone with access can open this document link.</span>
+          <button type="button" id="modal-copy-share-link-btn" class="btn btn-secondary btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span>Copy Share Link</span>
+          </button>
+        </div>
+
         <form id="invite-form" novalidate>
           <label for="invite-username-input" class="form-label">Invite by @username</label>
           <div class="flex items-center gap-2">

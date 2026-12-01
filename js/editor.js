@@ -30,6 +30,8 @@
       titleReadonly: document.getElementById('doc-title-readonly'),
       pageEl: document.getElementById('editor-page'),
       saveStatusBadge: document.getElementById('save-status-badge'),
+      saveStatusIcon: document.getElementById('save-status-icon'),
+      saveStatusText: document.getElementById('save-status-text'),
       exportBtn: document.getElementById('export-md-btn'),
       exportDocxBtn: document.getElementById('export-docx-btn'),
       errorBar: document.getElementById('workspace-error-bar'),
@@ -76,17 +78,42 @@
      ======================================================================== */
 
   function setSaveStatus(label, variantClass) {
-    const { saveStatusBadge } = getElements();
+    const { saveStatusBadge, saveStatusIcon, saveStatusText } = getElements();
     if (!saveStatusBadge) return;
-    saveStatusBadge.textContent = label;
+
+    if (saveStatusText) {
+      saveStatusText.textContent = label;
+    } else {
+      saveStatusBadge.textContent = label;
+    }
+
     saveStatusBadge.classList.remove(
       'badge-neutral',
       'badge-success',
       'badge-warning',
       'badge-danger',
-      'badge-accent'
+      'badge-accent',
+      'is-saving'
     );
     saveStatusBadge.classList.add(variantClass || 'badge-neutral');
+
+    const isSaving = variantClass === 'badge-warning';
+    if (isSaving) {
+      saveStatusBadge.classList.add('is-saving');
+    }
+
+    if (saveStatusIcon) {
+      if (variantClass === 'badge-success') {
+        saveStatusIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+      } else if (isSaving) {
+        saveStatusIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>';
+      } else if (variantClass === 'badge-danger') {
+        saveStatusIcon.innerHTML =
+          '<circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>';
+      } else {
+        saveStatusIcon.innerHTML = '<circle cx="12" cy="12" r="9"></circle>';
+      }
+    }
   }
 
   function showWorkspaceError(message) {
@@ -1291,7 +1318,7 @@
     if (titleReadonly) titleReadonly.textContent = title;
     document.title = `${title} | PairDocs`;
     hasPendingLocalChanges = false;
-    setSaveStatus('All changes saved', 'badge-success');
+    setSaveStatus('Saved', 'badge-success');
   }
 
   function scheduleAutoSave() {
@@ -1676,7 +1703,7 @@
 
     isDocumentLoaded = true;
     setEditorEnabled(true);
-    setSaveStatus('All changes saved', 'badge-success');
+    setSaveStatus('Saved', 'badge-success');
 
     if (window.PairDocsUI && typeof window.PairDocsUI.updateFromEditor === 'function') {
       window.PairDocsUI.updateFromEditor(docContent, pageEl);

@@ -42,8 +42,12 @@
     const { themeToggleBtn } = getElements();
     if (!themeToggleBtn) return;
     const current = getEffectiveTheme();
-    const nextLabel = current === 'dark' ? '☀ Light' : '☾ Dark';
-    themeToggleBtn.textContent = nextLabel;
+    const labelSpan = document.getElementById('theme-toggle-label');
+    if (labelSpan) {
+      labelSpan.textContent = current === 'dark' ? 'Light Theme' : 'Dark Theme';
+    } else {
+      themeToggleBtn.textContent = current === 'dark' ? '☀ Light' : '☾ Dark';
+    }
     themeToggleBtn.setAttribute(
       'aria-label',
       current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
