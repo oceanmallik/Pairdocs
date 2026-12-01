@@ -12,16 +12,14 @@
 </head>
 <body class="workspace-body">
   <header class="workspace-header">
-    <div class="flex items-center gap-3">
-      <button type="button" id="toggle-sidebar-btn" class="btn btn-ghost btn-icon show-mobile" aria-label="Toggle documents sidebar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-      </button>
+    <div class="flex items-center gap-3" style="min-width: 0;">
+      <a href="index.html" class="btn btn-ghost btn-sm" aria-label="Back to Dashboard">
+        &larr; <span class="hide-mobile">Back to Dashboard</span>
+      </a>
 
-      <a href="index.html" class="brand-logo" aria-label="PairDocs home">
+      <span class="toolbar-divider hide-mobile" aria-hidden="true"></span>
+
+      <a href="index.html" class="brand-logo hide-mobile" aria-label="PairDocs home">
         <span class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -30,57 +28,81 @@
             <line x1="8" y1="17" x2="13" y2="17"></line>
           </svg>
         </span>
-        <span>PairDocs</span>
       </a>
 
-      <span id="save-status-badge" class="badge badge-neutral">Ready</span>
+      <input
+        type="text"
+        id="doc-title-input"
+        class="doc-title-input"
+        value="Untitled Document"
+        placeholder="Untitled Document"
+        aria-label="Document title"
+      >
+
+      <span id="save-status-badge" class="badge badge-neutral">Loading...</span>
     </div>
 
     <div class="flex items-center gap-2">
-      <button type="button" id="open-share-modal-btn" class="btn btn-secondary btn-sm">Share</button>
+      <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm">Export .md</button>
+      <button type="button" id="open-share-modal-btn" class="btn btn-secondary btn-sm hide-mobile">Share</button>
       <button type="button" id="toggle-chat-btn" class="btn btn-ghost btn-sm">Chat</button>
-      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm hide-mobile">Sign Out</button>
     </div>
   </header>
 
+  <div id="workspace-error-bar" class="workspace-error-bar hidden" role="alert">
+    <span id="workspace-error-text"></span>
+    <a href="index.html" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+  </div>
+
   <div class="workspace-shell">
-    <aside id="workspace-sidebar" class="workspace-sidebar" aria-label="Documents">
-      <div class="workspace-sidebar-header">
-        <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Documents</span>
-        <button type="button" id="new-doc-btn" class="btn btn-secondary btn-sm">+ New .md</button>
+    <div class="workspace-main">
+      <div class="workspace-split">
+        <!-- Left 50%: Raw Markdown Editor + Formatting Toolbar -->
+        <section class="workspace-editor-pane" aria-label="Markdown editor">
+          <div class="formatting-toolbar" role="toolbar" aria-label="Markdown formatting">
+            <button type="button" class="toolbar-btn" data-md-action="bold" title="Bold (**text**)" aria-label="Bold">
+              <strong>B</strong>
+            </button>
+            <button type="button" class="toolbar-btn" data-md-action="italic" title="Italic (*text*)" aria-label="Italic">
+              <em>I</em>
+            </button>
+            <button type="button" class="toolbar-btn font-mono" data-md-action="heading" title="Heading (## )" aria-label="Heading">
+              ##
+            </button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button type="button" class="toolbar-btn font-mono" data-md-action="code" title="Code Block (```)" aria-label="Code block">
+              &lt;/&gt;
+            </button>
+            <button type="button" class="toolbar-btn" data-md-action="link" title="Link ([text](url))" aria-label="Insert link">
+              Link
+            </button>
+            <button type="button" class="toolbar-btn" data-md-action="image" title="Image (![alt](url))" aria-label="Insert image">
+              Image
+            </button>
+          </div>
+
+          <textarea
+            id="markdown-editor"
+            class="markdown-editor"
+            spellcheck="true"
+            placeholder="# Start writing in Markdown..."
+            aria-label="Raw Markdown input"
+          ></textarea>
+        </section>
+
+        <!-- Right 50%: Live Sanitized HTML Preview -->
+        <section class="workspace-preview-pane" aria-label="Markdown preview">
+          <div class="preview-header">
+            <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Preview</span>
+            <span class="badge badge-neutral">Live HTML</span>
+          </div>
+          <div id="markdown-preview" class="markdown-preview"></div>
+        </section>
       </div>
-      <ul id="doc-list" class="doc-list">
-        <li>
-          <button type="button" class="doc-list-item is-active">
-            <span class="font-mono truncate">untitled.md</span>
-          </button>
-        </li>
-      </ul>
-    </aside>
+    </div>
 
-    <main class="workspace-editor-pane">
-      <div class="editor-toolbar">
-        <input
-          type="text"
-          id="doc-title-input"
-          class="doc-title-input font-mono"
-          value="untitled.md"
-          aria-label="Document filename"
-        >
-        <div class="flex items-center gap-2">
-          <span class="badge badge-accent hide-mobile">Markdown</span>
-        </div>
-      </div>
-
-      <textarea
-        id="markdown-editor"
-        class="markdown-editor"
-        spellcheck="true"
-        placeholder="# Start writing in Markdown..."
-        aria-label="Markdown document editor"
-      ></textarea>
-    </main>
-
+    <!-- Collapsible Collaboration Chat Pane -->
     <aside id="workspace-chat-pane" class="workspace-chat-pane" aria-label="Collaboration chat">
       <div class="chat-header">
         <span class="text-sm font-semibold">Discussion</span>
@@ -102,7 +124,7 @@
     </aside>
   </div>
 
-  <!-- Share / New Document Modal Overlay -->
+  <!-- Share Document Modal Overlay -->
   <div id="share-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
     <div class="modal">
       <div class="modal-header">
@@ -110,8 +132,8 @@
         <button type="button" id="close-share-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
-        <label for="share-email-input" class="form-label">Collaborator email</label>
-        <input type="email" id="share-email-input" class="input" placeholder="colleague@example.com">
+        <label for="share-email-input" class="form-label">Collaborator username</label>
+        <input type="text" id="share-email-input" class="input" placeholder="@username">
       </div>
       <div class="modal-footer">
         <button type="button" id="cancel-share-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
@@ -120,6 +142,8 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/auth.js"></script>

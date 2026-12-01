@@ -1,0 +1,393 @@
+/**
+ * PairDocs — Core Markdown Editor, Live Preview, Formatting Toolbar & Auto-Save
+ */
+(function () {
+  const AUTOSAVE_DELAY_MS = 800;
+
+  let docId = null;
+  let autoSaveTimer = null;
+  let saveSeq = 0;
+  let isDocumentLoaded = false;
+
+  function getElements() {
+    return {
+      titleInput: document.getElementById('doc-title-input'),
+      editorTextarea: document.getElementById('markdown-editor'),
+      previewEl: document.getElementById('markdown-preview'),
+      saveStatusBadge: document.getElementById('save-status-badge'),
+      exportBtn: document.getElementById('export-md-btn'),
+      errorBar: document.getElementById('workspace-error-bar'),
+      errorText: document.getElementById('workspace-error-text'),
+      toolbarBtns: document.querySelectorAll('.formatting-toolbar [data-md-action]'),
+      toggleChatBtn: document.getElementById('toggle-chat-btn'),
+      chatPane: document.getElementById('workspace-chat-pane')
+    };
+  }
+
+  function setSaveStatus(label, variantClass) {
+    const { saveStatusBadge } = getElements();
+    if (!saveStatusBadge) return;
+    saveStatusBadge.textContent = label;
+    saveStatusBadge.classList.remove(
+      'badge-neutral',
+      'badge-success',
+      'badge-warning',
+      'badge-danger',
+      'badge-accent'
+    );
+    saveStatusBadge.classList.add(variantClass || 'badge-neutral');
+  }
+
+  function showWorkspaceError(message) {
+    const { errorBar, errorText } = getElements();
+    if (!errorBar || !errorText) return;
+    errorText.textContent = message;
+    errorBar.classList.remove('hidden');
+  }
+
+  function setEditorEnabled(enabled) {
+    const { titleInput, editorTextarea, exportBtn, toolbarBtns } = getElements();
+    if (titleInput) titleInput.disabled = !enabled;
+    if (editorTextarea) editorTextarea.disabled = !enabled;
+    if (exportBtn) exportBtn.disabled = !enabled;
+    toolbarBtns.forEach(function (btn) {
+      btn.disabled = !enabled;
+    });
+  }
+
+  function renderPreview(rawText) {
+    const { previewEl } = getElements();
+    if (!previewEl) return;
+
+    const markdownText = rawText || '';
+    if (window.marked && typeof window.marked.parse === 'function') {
+      const parsedHtml = window.marked.parse(markdownText);
+      previewEl.innerHTML =
+        window.DOMPurify && typeof window.DOMPurify.sanitize === 'function'
+          ? window.DOMPurify.sanitize(parsedHtml)
+          : parsedHtml;
+    } else {
+      previewEl.textContent = markdownText;
+    }
+  }
+
+  async function saveDocument(seq) {
+    const client = window.supabaseClient;
+    const { titleInput, editorTextarea } = getElements();
+    if (!client || !docId || !isDocumentLoaded || !titleInput || !editorTextarea) return;
+
+    const title = titleInput.value.trim() || 'Untitled Document';
+    const content = editorTextarea.value;
+    const updatedAt = new Date().toISOString();
+
+    setSaveStatus('Saving...', 'badge-warning');
+
+    const { error } = await client
+      .from('documents')
+      .update({
+        title: title,
+        content: content,
+        updated_at: updatedAt
+      })
+      .eq('id', docId);
+
+    if (seq !== saveSeq) return;
+
+    if (error) {
+      setSaveStatus('Save failed', 'badge-danger');
+      showWorkspaceError(error.message || 'Unable to save changes to Supabase.');
+      return;
+    }
+
+    document.title = `${title} — PairDocs`;
+    setSaveStatus('All changes saved', 'badge-success');
+  }
+
+  function scheduleAutoSave() {
+    if (!isDocumentLoaded || !docId) return;
+
+    const seq = ++saveSeq;
+    clearTimeout(autoSaveTimer);
+    setSaveStatus('Saving...', 'badge-warning');
+
+    autoSaveTimer = setTimeout(function () {
+      saveDocument(seq);
+    }, AUTOSAVE_DELAY_MS);
+  }
+
+  function applyMarkdownFormat(action) {
+    const { editorTextarea } = getElements();
+    if (!editorTextarea || editorTextarea.disabled) return;
+
+    const start = editorTextarea.selectionStart;
+    const end = editorTextarea.selectionEnd;
+    const value = editorTextarea.value;
+    const selected = value.slice(start, end);
+
+    let replacement = '';
+    let selectStartOffset = 0;
+    let selectEndOffset = 0;
+    let replaceFrom = start;
+    let replaceTo = end;
+
+    switch (action) {
+      case 'bold': {
+        const inner = selected || 'bold text';
+        replacement = `**${inner}**`;
+        selectStartOffset = 2;
+        selectEndOffset = 2 + inner.length;
+        break;
+      }
+      case 'italic': {
+        const inner = selected || 'italic text';
+        replacement = `*${inner}*`;
+        selectStartOffset = 1;
+        selectEndOffset = 1 + inner.length;
+        break;
+      }
+      case 'heading': {
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        if (selected) {
+          replacement = `## ${selected}`;
+          selectStartOffset = 3;
+          selectEndOffset = replacement.length;
+        } else {
+          const lineEndIdx = value.indexOf('\n', start);
+          const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+          const currentLine = value.slice(lineStart, lineEnd);
+
+          if (currentLine.startsWith('## ')) {
+            editorTextarea.focus();
+            return;
+          }
+
+          if (currentLine.length === 0) {
+            replaceFrom = lineStart;
+            replaceTo = lineStart;
+            replacement = '## Heading';
+            selectStartOffset = 3;
+            selectEndOffset = replacement.length;
+          } else {
+            replaceFrom = lineStart;
+            replaceTo = lineStart;
+            replacement = '## ';
+            selectStartOffset = 3;
+            selectEndOffset = 3;
+          }
+        }
+        break;
+      }
+      case 'code': {
+        const inner = selected || 'code';
+        const needsLeadingNewline = start > 0 && value[start - 1] !== '\n';
+        const prefix = needsLeadingNewline ? '\n```\n' : '```\n';
+        const suffix = '\n```';
+        replacement = `${prefix}${inner}${suffix}`;
+        selectStartOffset = prefix.length;
+        selectEndOffset = prefix.length + inner.length;
+        break;
+      }
+      case 'link': {
+        if (selected) {
+          const placeholderUrl = 'https://example.com';
+          replacement = `[${selected}](${placeholderUrl})`;
+          selectStartOffset = selected.length + 3;
+          selectEndOffset = selectStartOffset + placeholderUrl.length;
+        } else {
+          const linkText = 'link text';
+          replacement = `[${linkText}](https://example.com)`;
+          selectStartOffset = 1;
+          selectEndOffset = 1 + linkText.length;
+        }
+        break;
+      }
+      case 'image': {
+        const alt = selected || 'alt text';
+        const imageUrl = 'https://example.com/image.png';
+        replacement = `![${alt}](${imageUrl})`;
+        if (selected) {
+          selectStartOffset = alt.length + 4;
+          selectEndOffset = selectStartOffset + imageUrl.length;
+        } else {
+          selectStartOffset = 2;
+          selectEndOffset = 2 + alt.length;
+        }
+        break;
+      }
+      default:
+        return;
+    }
+
+    editorTextarea.setRangeText(replacement, replaceFrom, replaceTo, 'end');
+    editorTextarea.focus();
+    editorTextarea.setSelectionRange(
+      replaceFrom + selectStartOffset,
+      replaceFrom + selectEndOffset
+    );
+
+    renderPreview(editorTextarea.value);
+    scheduleAutoSave();
+  }
+
+  function sanitizeFilename(rawTitle) {
+    const cleaned = (rawTitle || 'untitled-document')
+      .trim()
+      .replace(/\.md$/i, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return cleaned || 'document';
+  }
+
+  function handleExportMarkdown() {
+    const { titleInput, editorTextarea } = getElements();
+    if (!editorTextarea) return;
+
+    const filename = `${sanitizeFilename(titleInput ? titleInput.value : '')}.md`;
+    const blob = new Blob([editorTextarea.value], {
+      type: 'text/markdown;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 0);
+  }
+
+  async function loadDocument() {
+    const client = window.supabaseClient;
+    if (!client) {
+      showWorkspaceError('Supabase client is not initialized.');
+      setSaveStatus('Error', 'badge-danger');
+      setEditorEnabled(false);
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    docId = params.get('id');
+
+    if (!docId) {
+      showWorkspaceError('No document ID found in the URL. Open a document from the dashboard.');
+      setSaveStatus('No document', 'badge-neutral');
+      setEditorEnabled(false);
+      return;
+    }
+
+    setSaveStatus('Loading...', 'badge-neutral');
+    setEditorEnabled(false);
+
+    const { data: doc, error } = await client
+      .from('documents')
+      .select('id, owner_id, title, content, is_public, chat_locked, updated_at, created_at')
+      .eq('id', docId)
+      .maybeSingle();
+
+    if (error) {
+      showWorkspaceError(error.message || 'Failed to load document.');
+      setSaveStatus('Error', 'badge-danger');
+      return;
+    }
+
+    if (!doc) {
+      showWorkspaceError('Document not found or you do not have permission to view it.');
+      setSaveStatus('Unavailable', 'badge-danger');
+      return;
+    }
+
+    const { titleInput, editorTextarea } = getElements();
+    const docTitle = doc.title || 'Untitled Document';
+    const docContent = doc.content || '';
+
+    if (titleInput) titleInput.value = docTitle;
+    if (editorTextarea) editorTextarea.value = docContent;
+
+    document.title = `${docTitle} — PairDocs`;
+    renderPreview(docContent);
+
+    isDocumentLoaded = true;
+    setEditorEnabled(true);
+    setSaveStatus('All changes saved', 'badge-success');
+
+    window.pairdocsCurrentDoc = doc;
+    window.dispatchEvent(
+      new CustomEvent('pairdocs:document-loaded', {
+        detail: { doc: doc }
+      })
+    );
+  }
+
+  function initEditor() {
+    if (window.marked && typeof window.marked.setOptions === 'function') {
+      window.marked.setOptions({
+        gfm: true,
+        breaks: true
+      });
+    }
+
+    const {
+      titleInput,
+      editorTextarea,
+      toolbarBtns,
+      exportBtn,
+      toggleChatBtn,
+      chatPane
+    } = getElements();
+
+    if (editorTextarea) {
+      editorTextarea.addEventListener('input', function () {
+        renderPreview(editorTextarea.value);
+        scheduleAutoSave();
+      });
+    }
+
+    if (titleInput) {
+      titleInput.addEventListener('input', function () {
+        scheduleAutoSave();
+      });
+    }
+
+    toolbarBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyMarkdownFormat(btn.getAttribute('data-md-action'));
+      });
+    });
+
+    if (exportBtn) {
+      exportBtn.addEventListener('click', handleExportMarkdown);
+    }
+
+    if (toggleChatBtn && chatPane) {
+      toggleChatBtn.addEventListener('click', function () {
+        chatPane.classList.toggle('is-open');
+      });
+    }
+
+    window.PairDocsEditor = {
+      renderPreview: renderPreview,
+      getContent: function () {
+        return editorTextarea ? editorTextarea.value : '';
+      },
+      setContent: function (nextContent) {
+        if (!editorTextarea) return;
+        editorTextarea.value = nextContent;
+        renderPreview(nextContent);
+      },
+      setTitle: function (nextTitle) {
+        if (!titleInput) return;
+        titleInput.value = nextTitle;
+        document.title = `${nextTitle || 'Untitled Document'} — PairDocs`;
+      }
+    };
+
+    loadDocument();
+  }
+
+  document.addEventListener('DOMContentLoaded', initEditor);
+})();
