@@ -4,30 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Workspace — PairDocs</title>
-  <meta name="description" content="PairDocs collaborative Markdown editor workspace.">
+  <meta name="description" content="PairDocs Word-style WYSIWYG Markdown editor.">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pairdocs-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="workspace-body">
+  <!-- Top Bar -->
   <header class="workspace-header">
-    <div class="flex items-center gap-3" style="min-width: 0;">
-      <a href="index.html" class="btn btn-ghost btn-sm" aria-label="Back to Dashboard">
-        &larr; <span class="hide-mobile">Back to Dashboard</span>
-      </a>
-
-      <span class="toolbar-divider hide-mobile" aria-hidden="true"></span>
-
-      <a href="index.html" class="brand-logo hide-mobile" aria-label="PairDocs home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="8" y1="13" x2="16" y2="13"></line>
-            <line x1="8" y1="17" x2="13" y2="17"></line>
-          </svg>
-        </span>
+    <div class="workspace-header-left">
+      <a href="index.html" class="btn btn-ghost btn-sm" aria-label="Back to Dashboard" title="Back to Dashboard">
+        &larr; <span class="hide-mobile">Dashboard</span>
       </a>
 
       <input
@@ -40,111 +38,269 @@
       >
       <span id="doc-title-readonly" class="doc-title-readonly hidden">Untitled Document</span>
 
-      <span id="save-status-badge" class="badge badge-neutral">Loading...</span>
+      <span id="save-status-badge" class="badge badge-neutral" aria-live="polite">Loading…</span>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="workspace-header-right flex-wrap">
       <div id="owner-controls" class="owner-controls hidden">
         <label class="switch-control" title="Toggle Private or Public access">
           <input type="checkbox" id="public-toggle-input" class="switch-input" aria-label="Make document public">
           <span id="public-toggle-label">Private</span>
         </label>
-        <button type="button" id="copy-share-link-btn" class="btn btn-secondary btn-sm">Copy Share Link</button>
-        <button type="button" id="open-share-modal-btn" class="btn btn-primary btn-sm">Share / Invite</button>
+        <button type="button" id="copy-share-link-btn" class="btn btn-secondary btn-sm" aria-label="Copy share link" title="Copy document link">
+          Copy link
+        </button>
+        <button type="button" id="open-share-modal-btn" class="btn btn-primary btn-sm" aria-label="Share or invite collaborators" title="Invite collaborators by @username">
+          Share / Invite
+        </button>
       </div>
 
-      <button type="button" id="preview-public-btn" class="btn btn-ghost btn-sm hidden">Preview Public View</button>
-      <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm">Export .md</button>
-      <button type="button" id="toggle-chat-btn" class="btn btn-ghost btn-sm hidden">Chat</button>
-      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm hide-mobile">Sign Out</button>
+      <button type="button" id="preview-public-btn" class="btn btn-ghost btn-sm hidden" aria-label="Preview public reading view" title="Preview how public visitors see this document">
+        Preview Public
+      </button>
+      <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-sm" aria-label="Toggle light or dark theme" title="Toggle light/dark theme">
+        Theme
+      </button>
+      <button type="button" id="export-md-btn" class="btn btn-secondary btn-sm" aria-label="Export document as Markdown" title="Download as .md file">
+        Export .md
+      </button>
+      <button type="button" id="toggle-panel-btn" class="btn btn-secondary btn-sm" aria-label="Toggle side panel" aria-expanded="false" title="Open or close Chat, Markdown, and Outline panel">
+        Panel
+      </button>
+      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm hide-mobile" aria-label="Sign out">
+        Sign Out
+      </button>
     </div>
   </header>
+
+  <!-- Word-Style Formatting Ribbon -->
+  <div id="ribbon-bar" class="ribbon-bar" role="toolbar" aria-label="Document formatting toolbar">
+    <div class="ribbon-group">
+      <select id="ribbon-style-select" class="ribbon-select" aria-label="Paragraph style" title="Block style (Normal, Headings, Quote, Code block)">
+        <option value="normal">Normal text</option>
+        <option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option>
+        <option value="h3">Heading 3</option>
+        <option value="quote">Quote</option>
+        <option value="code">Code block</option>
+      </select>
+    </div>
+
+    <span class="ribbon-divider" aria-hidden="true"></span>
+
+    <div class="ribbon-group">
+      <button type="button" class="ribbon-btn" data-cmd="bold" aria-label="Bold" aria-pressed="false" title="Bold (Ctrl+B)">
+        <strong>B</strong>
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="italic" aria-label="Italic" aria-pressed="false" title="Italic (Ctrl+I)">
+        <em>I</em>
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="underline" aria-label="Underline" aria-pressed="false" title="Underline (Ctrl+U)">
+        <u>U</u>
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="strike" aria-label="Strikethrough" aria-pressed="false" title="Strikethrough (Ctrl+Shift+X)">
+        <s>S</s>
+      </button>
+      <button type="button" class="ribbon-btn font-mono" data-cmd="code" aria-label="Inline code" aria-pressed="false" title="Inline code (Ctrl+E)">
+        &lt;/&gt;
+      </button>
+    </div>
+
+    <span class="ribbon-divider" aria-hidden="true"></span>
+
+    <div class="ribbon-group">
+      <button type="button" class="ribbon-btn" data-cmd="ul" aria-label="Bullet list" aria-pressed="false" title="Bullet list (- )">
+        • List
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="ol" aria-label="Numbered list" aria-pressed="false" title="Numbered list (1. )">
+        1. List
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="task" aria-label="Task list" aria-pressed="false" title="Task checklist ([] )">
+        ☑ Tasks
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="quote" aria-label="Blockquote" aria-pressed="false" title="Quote (> )">
+        “ Quote
+      </button>
+    </div>
+
+    <span class="ribbon-divider" aria-hidden="true"></span>
+
+    <div class="ribbon-group">
+      <button type="button" class="ribbon-btn" data-cmd="link" aria-label="Insert or edit link" title="Insert link (Ctrl+K)">
+        Link
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="image" aria-label="Insert image" title="Insert image via Postimages">
+        Image
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="table" aria-label="Insert table" title="Insert 3×3 table">
+        Table
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="hr" aria-label="Insert divider" title="Horizontal divider (---)">
+        ― Divider
+      </button>
+    </div>
+
+    <span class="ribbon-divider" aria-hidden="true"></span>
+
+    <div class="ribbon-group">
+      <button type="button" class="ribbon-btn" data-cmd="undo" aria-label="Undo" title="Undo (Ctrl+Z)">
+        ↶ Undo
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="redo" aria-label="Redo" title="Redo (Ctrl+Y)">
+        ↷ Redo
+      </button>
+      <button type="button" class="ribbon-btn" data-cmd="clear" aria-label="Clear formatting" title="Clear formatting (Ctrl+\)">
+        Clear
+      </button>
+    </div>
+  </div>
 
   <div id="workspace-error-bar" class="workspace-error-bar hidden" role="alert">
     <span id="workspace-error-text"></span>
     <a href="index.html" class="btn btn-secondary btn-sm">Back to Dashboard</a>
   </div>
 
+  <!-- Main Workspace Shell: Centered Paper Page + Right Side Panel -->
   <div class="workspace-shell">
-    <div class="workspace-main">
-      <div class="workspace-split">
-        <!-- Left 50%: Raw Markdown Editor + Formatting Toolbar -->
-        <section class="workspace-editor-pane" aria-label="Markdown editor">
-          <div class="formatting-toolbar" role="toolbar" aria-label="Markdown formatting">
-            <button type="button" class="toolbar-btn" data-md-action="bold" title="Bold (**text**)" aria-label="Bold">
-              <strong>B</strong>
-            </button>
-            <button type="button" class="toolbar-btn" data-md-action="italic" title="Italic (*text*)" aria-label="Italic">
-              <em>I</em>
-            </button>
-            <button type="button" class="toolbar-btn font-mono" data-md-action="heading" title="Heading (## )" aria-label="Heading">
-              ##
-            </button>
-            <span class="toolbar-divider" aria-hidden="true"></span>
-            <button type="button" class="toolbar-btn font-mono" data-md-action="code" title="Code Block (```)" aria-label="Code block">
-              &lt;/&gt;
-            </button>
-            <button type="button" class="toolbar-btn" data-md-action="link" title="Link ([text](url))" aria-label="Insert link">
-              Link
-            </button>
-            <button type="button" class="toolbar-btn" data-md-action="image" title="Image (![alt](url))" aria-label="Insert image">
-              Image
-            </button>
-          </div>
+    <main class="workspace-canvas" aria-label="Document canvas">
+      <article
+        id="editor-page"
+        class="doc-page"
+        contenteditable="true"
+        spellcheck="true"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Document editor"
+        data-placeholder="Start writing… Type ‘# ’ for a heading, ‘- ’ for a list, or ‘[] ’ for tasks."
+      ></article>
+    </main>
 
-          <textarea
-            id="markdown-editor"
-            class="markdown-editor"
-            spellcheck="true"
-            placeholder="# Start writing in Markdown..."
-            aria-label="Raw Markdown input"
-          ></textarea>
-        </section>
+    <div id="panel-backdrop" class="panel-backdrop" aria-hidden="true"></div>
 
-        <!-- Right 50%: Live Sanitized HTML Preview -->
-        <section class="workspace-preview-pane" aria-label="Markdown preview">
-          <div class="preview-header">
-            <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Preview</span>
-            <span class="badge badge-neutral">Live HTML</span>
-          </div>
-          <div id="markdown-preview" class="markdown-preview"></div>
-        </section>
-      </div>
-    </div>
-
-    <!-- Collapsible Collaboration Chat Pane -->
-    <aside id="workspace-chat-pane" class="workspace-chat-pane" aria-label="Collaboration chat">
-      <div class="chat-header">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-semibold">Chat</span>
-          <span id="chat-live-badge" class="badge badge-success">Live</span>
+    <!-- Right Side Panel: Chat | Markdown | Outline -->
+    <aside id="side-panel" class="side-panel" aria-label="Document inspector and chat">
+      <div class="side-panel-header">
+        <div class="panel-tabs" role="tablist" aria-label="Side panel tabs">
+          <button type="button" id="tab-btn-chat" class="panel-tab-btn hidden" role="tab" aria-selected="false" aria-controls="panel-chat" data-panel-tab="chat">
+            Chat
+          </button>
+          <button type="button" id="tab-btn-markdown" class="panel-tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-markdown" data-panel-tab="markdown">
+            Markdown
+          </button>
+          <button type="button" id="tab-btn-outline" class="panel-tab-btn" role="tab" aria-selected="false" aria-controls="panel-outline" data-panel-tab="outline">
+            Outline
+          </button>
         </div>
-        <div class="flex items-center gap-1">
+        <button type="button" id="close-panel-btn" class="btn btn-ghost btn-icon" aria-label="Close side panel" title="Close panel">&times;</button>
+      </div>
+
+      <!-- Tab 1: Live Chat -->
+      <section id="panel-chat" class="panel-view" role="tabpanel" aria-labelledby="tab-btn-chat">
+        <div class="chat-toolbar">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Discussion</span>
+            <span id="chat-live-badge" class="badge badge-success">Live</span>
+          </div>
           <button type="button" id="chat-lock-btn" class="btn btn-secondary btn-sm hidden">Lock Chat</button>
-          <button type="button" id="close-chat-btn" class="btn btn-ghost btn-icon" aria-label="Collapse chat">&times;</button>
         </div>
-      </div>
 
-      <div id="chat-locked-banner" class="chat-locked-banner hidden" role="status">
-        Chat has been locked by the admin
-      </div>
+        <div id="chat-locked-banner" class="chat-locked-banner hidden" role="status">
+          Chat has been locked by the admin
+        </div>
 
-      <div id="chat-messages" class="chat-messages">
-        <p class="text-xs text-muted">Loading messages...</p>
-      </div>
+        <div id="chat-messages" class="chat-messages">
+          <p class="text-xs text-muted chat-empty-placeholder">Loading messages…</p>
+        </div>
 
-      <form id="chat-form" class="chat-composer">
-        <input
-          type="text"
-          id="chat-input"
-          class="input"
-          placeholder="Write a message..."
-          autocomplete="off"
-          aria-label="Chat message"
-        >
-        <button type="submit" id="chat-send-btn" class="btn btn-primary btn-sm">Send</button>
-      </form>
+        <form id="chat-form" class="chat-composer">
+          <input
+            type="text"
+            id="chat-input"
+            class="input"
+            placeholder="Write a message…"
+            autocomplete="off"
+            aria-label="Chat message"
+          >
+          <button type="submit" id="chat-send-btn" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      </section>
+
+      <!-- Tab 2: Live Read-Only Markdown -->
+      <section id="panel-markdown" class="panel-view is-active" role="tabpanel" aria-labelledby="tab-btn-markdown">
+        <div class="markdown-source-header">
+          <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Markdown Source</span>
+          <button type="button" id="copy-markdown-btn" class="btn btn-secondary btn-sm">Copy .md</button>
+        </div>
+        <pre id="markdown-source-view" class="markdown-source-pre"></pre>
+      </section>
+
+      <!-- Tab 3: Document Outline -->
+      <section id="panel-outline" class="panel-view" role="tabpanel" aria-labelledby="tab-btn-outline">
+        <ul id="outline-list" class="outline-list">
+          <li class="text-xs text-muted" style="padding: 0.75rem;">Add headings (H1–H3) to build an outline.</li>
+        </ul>
+      </section>
     </aside>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer id="status-bar" class="status-bar" aria-label="Document statistics">
+    <div class="status-bar-metrics">
+      <span id="status-words">0 words</span>
+      <span id="status-chars">0 chars</span>
+      <span id="status-reading-time">1 min read</span>
+    </div>
+    <span>Saved as Markdown</span>
+  </footer>
+
+  <!-- Custom Right-Click Context Menu -->
+  <div id="context-menu" class="context-menu" role="menu" aria-label="Editor context menu"></div>
+
+  <!-- Insert / Edit Link Modal -->
+  <div id="link-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="link-modal-title" class="modal-title">Insert Link</h2>
+        <button type="button" id="close-link-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="link-form" novalidate>
+        <div class="modal-body">
+          <div class="mb-4">
+            <label for="link-text-input" class="form-label">Link Text</label>
+            <input type="text" id="link-text-input" class="input" placeholder="Click here">
+          </div>
+          <div>
+            <label for="link-url-input" class="form-label">URL</label>
+            <input type="url" id="link-url-input" class="input font-mono" placeholder="https://example.com" required>
+            <p id="link-modal-error" class="form-feedback is-invalid hidden" role="alert"></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-link-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Apply Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Image Alt Text Modal -->
+  <div id="alt-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="alt-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="alt-modal-title" class="modal-title">Edit Image Alt Text</h2>
+        <button type="button" id="close-alt-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="alt-form" novalidate>
+        <div class="modal-body">
+          <label for="alt-text-input" class="form-label">Alt Text</label>
+          <input type="text" id="alt-text-input" class="input" placeholder="Describe this image">
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-alt-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Alt Text</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Add Image via Postimages Modal Overlay -->
@@ -157,7 +313,7 @@
       <form id="postimages-form" novalidate>
         <div class="modal-body">
           <p class="text-sm text-secondary mb-4" style="margin-top: 0;">
-            To keep PairDocs fast and lightweight, upload your image on Postimages, copy the Direct Link, and paste it below.
+            To keep PairDocs fast and lightweight, upload your image on Postimages, copy the “Direct Link”, and paste it below.
           </p>
 
           <div class="mb-4">
@@ -238,7 +394,7 @@
             <span id="collaborators-count" class="badge badge-neutral">0</span>
           </div>
           <ul id="collaborators-list" class="collaborators-list">
-            <li class="text-xs text-muted">Loading collaborators...</li>
+            <li class="text-xs text-muted">Loading collaborators…</li>
           </ul>
         </div>
       </div>
@@ -248,16 +404,14 @@
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/markdown.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/editor.js"></script>
-  <script src="js/chat.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/workspace.js"></script>
+  <script src="js/chat.js"></script>
 </body>
 </html>

@@ -176,6 +176,9 @@
       verifiedUsername = null;
       if (onboardingSubmitBtn) onboardingSubmitBtn.disabled = true;
       setFeedback('Could not check username availability. Please try again.', 'is-invalid');
+      if (typeof window.showToast === 'function') {
+        window.showToast('Network error checking username availability.', 'error');
+      }
       return false;
     }
 
@@ -279,13 +282,20 @@
         onboardingSubmitBtn.textContent = 'Complete Setup';
       }
       if (error.code === '23505') {
-        setFeedback(`@${candidate} was just taken. Please choose another.`, 'is-invalid');
+        const msg = `@${candidate} was just taken. Please choose another.`;
+        setFeedback(msg, 'is-invalid');
+        if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       } else {
-        setFeedback(error.message || 'Failed to save username. Please try again.', 'is-invalid');
+        const msg = error.message || 'Failed to save username. Please try again.';
+        setFeedback(msg, 'is-invalid');
+        if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       }
       return;
     }
 
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Welcome to PairDocs, @${insertedProfile.username}!`, 'success');
+    }
     renderProfileUI(insertedProfile);
   }
 
@@ -313,7 +323,9 @@
     if (seq !== authCheckSeq) return;
 
     if (error) {
-      showAuthError('Unable to load your profile. Please try signing in again.');
+      const msg = 'Unable to load your profile. Please try signing in again.';
+      showAuthError(msg);
+      if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       setLoggedOutUI();
       return;
     }
@@ -346,7 +358,9 @@
 
     if (error) {
       if (googleSigninBtn) googleSigninBtn.disabled = false;
-      showAuthError(error.message || 'Google Sign-In failed. Please try again.');
+      const msg = error.message || 'Google Sign-In failed. Please try again.';
+      showAuthError(msg);
+      if (typeof window.showToast === 'function') window.showToast(msg, 'error');
     }
   }
 
@@ -361,7 +375,9 @@
 
     if (signoutBtn) signoutBtn.disabled = false;
     if (error) {
-      showAuthError(error.message || 'Sign out failed.');
+      const msg = error.message || 'Sign out failed.';
+      showAuthError(msg);
+      if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       return;
     }
 

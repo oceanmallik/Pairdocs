@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — PairDocs</title>
   <meta name="description" content="PairDocs privacy policy explaining Google Sign-In usage, Supabase Markdown document storage, and our commitment never to sell user data.">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pairdocs-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="site-header">
@@ -26,6 +36,9 @@
       </a>
 
       <nav class="header-nav" aria-label="Primary navigation">
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-sm" aria-label="Toggle color theme" title="Switch light or dark theme">
+          Theme
+        </button>
         <a href="index.html" class="btn btn-secondary btn-sm">&larr; Back to Home</a>
       </nav>
     </div>
@@ -96,5 +109,7 @@
       <a href="index.html" class="nav-link">Home</a>
     </div>
   </footer>
+
+  <script src="js/ui.js"></script>
 </body>
 </html>

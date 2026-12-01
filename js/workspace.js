@@ -31,30 +31,15 @@
       inviteFeedback: document.getElementById('invite-feedback'),
       collaboratorsList: document.getElementById('collaborators-list'),
       collaboratorsCount: document.getElementById('collaborators-count'),
-      toastContainer: document.getElementById('toast-container'),
-      chatPane: document.getElementById('workspace-chat-pane')
+      sidePanel: document.getElementById('side-panel'),
+      chatTabBtn: document.getElementById('tab-btn-chat')
     };
   }
 
-  function showToast(message, isError) {
-    const { toastContainer } = getElements();
-    if (!toastContainer) return;
-
-    const toast = document.createElement('div');
-    toast.className = isError ? 'toast is-error' : 'toast';
-    toast.textContent = message;
-    toastContainer.appendChild(toast);
-
-    requestAnimationFrame(function () {
-      toast.classList.add('is-visible');
-    });
-
-    setTimeout(function () {
-      toast.classList.remove('is-visible');
-      setTimeout(function () {
-        toast.remove();
-      }, 200);
-    }, 2800);
+  function notify(message, variant) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, variant);
+    }
   }
 
   function setInviteFeedback(message, stateClass) {
@@ -76,12 +61,12 @@
   }
 
   function applyPublicReadOnlyUI(readOnly) {
-    const { previewPublicBtn, chatPane } = getElements();
+    const { previewPublicBtn } = getElements();
 
     document.body.classList.toggle('is-public-readonly', readOnly);
 
-    if (readOnly && chatPane) {
-      chatPane.classList.remove('is-open');
+    if (readOnly && window.PairDocsUI && typeof window.PairDocsUI.closePanel === 'function') {
+      window.PairDocsUI.closePanel();
     }
 
     if (window.PairDocsEditor && typeof window.PairDocsEditor.setReadOnly === 'function') {
@@ -89,7 +74,7 @@
     }
 
     if (previewPublicBtn) {
-      previewPublicBtn.textContent = readOnly ? 'Exit Public Preview' : 'Preview Public View';
+      previewPublicBtn.textContent = readOnly ? 'Exit Public Preview' : 'Preview Public';
     }
   }
 
@@ -104,7 +89,7 @@
   }
 
   function renderRoleUI() {
-    const { ownerControls, previewPublicBtn, signoutBtn } = getElements();
+    const { ownerControls, previewPublicBtn, signoutBtn, chatTabBtn } = getElements();
 
     const isOwner = currentRole === 'owner';
     const isMember = currentRole === 'owner' || currentRole === 'collaborator';
@@ -115,6 +100,10 @@
 
     if (previewPublicBtn) {
       previewPublicBtn.classList.toggle('hidden', !isMember);
+    }
+
+    if (chatTabBtn) {
+      chatTabBtn.classList.toggle('hidden', !isMember);
     }
 
     if (signoutBtn) {
@@ -196,13 +185,13 @@
     if (error) {
       publicToggleInput.checked = !nextIsPublic;
       updateVisibilityToggleUI(!nextIsPublic);
-      showToast(error.message || 'Failed to update visibility.', true);
+      notify(error.message || 'Failed to update visibility.', 'error');
       return;
     }
 
     currentDoc.is_public = nextIsPublic;
     updateVisibilityToggleUI(nextIsPublic);
-    showToast(nextIsPublic ? 'Document is now Public' : 'Document is now Private');
+    notify(nextIsPublic ? 'Document is now Public' : 'Document is now Private', 'success');
   }
 
   async function handleCopyShareLink() {
@@ -218,9 +207,9 @@
         document.execCommand('copy');
         tempInput.remove();
       }
-      showToast('Share link copied to clipboard');
+      notify('Share link copied to clipboard', 'success');
     } catch (_err) {
-      showToast('Unable to copy link. Copy the URL from your address bar.', true);
+      notify('Unable to copy link. Copy the URL from your address bar.', 'error');
     }
   }
 
@@ -336,10 +325,11 @@
         buttonEl.textContent = 'Remove';
       }
       setInviteFeedback(error.message || 'Could not remove collaborator.', 'is-invalid');
+      notify(error.message || 'Could not remove collaborator.', 'error');
       return;
     }
 
-    showToast(username ? `Removed @${username}` : 'Collaborator removed');
+    notify(username ? `Removed @${username}` : 'Collaborator removed', 'info');
     await loadCollaborators();
   }
 
@@ -373,7 +363,9 @@
         inviteSubmitBtn.disabled = false;
         inviteSubmitBtn.textContent = 'Invite';
       }
-      setInviteFeedback(lookupError.message || 'Failed to look up user.', 'is-invalid');
+      const msg = lookupError.message || 'Failed to look up user.';
+      setInviteFeedback(msg, 'is-invalid');
+      notify(msg, 'error');
       return;
     }
 
@@ -382,7 +374,9 @@
         inviteSubmitBtn.disabled = false;
         inviteSubmitBtn.textContent = 'Invite';
       }
-      setInviteFeedback(`No PairDocs user found with @${cleaned}.`, 'is-invalid');
+      const msg = `No PairDocs user found with @${cleaned}.`;
+      setInviteFeedback(msg, 'is-invalid');
+      notify(msg, 'error');
       return;
     }
 
@@ -409,16 +403,20 @@
 
     if (insertError) {
       if (insertError.code === '23505') {
-        setInviteFeedback(`@${targetProfile.username} is already a collaborator.`, 'is-invalid');
+        const msg = `@${targetProfile.username} is already a collaborator.`;
+        setInviteFeedback(msg, 'is-invalid');
+        notify(msg, 'warning');
       } else {
-        setInviteFeedback(insertError.message || 'Could not add collaborator.', 'is-invalid');
+        const msg = insertError.message || 'Could not add collaborator.';
+        setInviteFeedback(msg, 'is-invalid');
+        notify(msg, 'error');
       }
       return;
     }
 
     inviteUsernameInput.value = '';
     setInviteFeedback(`Invited @${targetProfile.username}.`, 'is-valid');
-    showToast(`Invited @${targetProfile.username}`);
+    notify(`Invited @${targetProfile.username}`, 'success');
     await loadCollaborators();
   }
 

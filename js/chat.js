@@ -19,9 +19,8 @@
 
   function getElements() {
     return {
-      chatPane: document.getElementById('workspace-chat-pane'),
-      toggleChatBtn: document.getElementById('toggle-chat-btn'),
-      closeChatBtn: document.getElementById('close-chat-btn'),
+      sidePanel: document.getElementById('side-panel'),
+      chatTabBtn: document.getElementById('tab-btn-chat'),
       chatLockBtn: document.getElementById('chat-lock-btn'),
       chatLockedBanner: document.getElementById('chat-locked-banner'),
       chatMessages: document.getElementById('chat-messages'),
@@ -324,6 +323,9 @@
 
     if (error) {
       chatInput.focus();
+      if (typeof window.showToast === 'function') {
+        window.showToast(error.message || 'Failed to send message.', 'error');
+      }
       return;
     }
 
@@ -356,14 +358,22 @@
 
     chatLockBtn.disabled = false;
 
-    if (error) return;
+    if (error) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(error.message || 'Failed to update chat lock.', 'error');
+      }
+      return;
+    }
 
     currentDoc.chat_locked = nextLocked;
     applyChatLockUI();
+    if (typeof window.showToast === 'function') {
+      window.showToast(nextLocked ? 'Chat locked by admin' : 'Chat unlocked', 'info');
+    }
   }
 
   async function handleRoleResolved(context) {
-    const { chatPane, toggleChatBtn } = getElements();
+    const { chatTabBtn } = getElements();
     if (!context || !context.doc) return;
 
     currentDoc = context.doc;
@@ -372,18 +382,25 @@
 
     const isMember = currentRole === 'owner' || currentRole === 'collaborator';
 
-    if (toggleChatBtn) {
-      toggleChatBtn.classList.toggle('hidden', !isMember);
+    if (chatTabBtn) {
+      chatTabBtn.classList.toggle('hidden', !isMember);
     }
 
     if (!isMember) {
-      if (chatPane) chatPane.classList.remove('is-open');
+      if (window.PairDocsUI && typeof window.PairDocsUI.switchTab === 'function') {
+        window.PairDocsUI.switchTab('markdown');
+      }
       await teardownRealtime();
       return;
     }
 
-    if (chatPane && window.innerWidth > 1024 && !document.body.classList.contains('is-public-readonly')) {
-      chatPane.classList.add('is-open');
+    if (
+      window.innerWidth > 1024 &&
+      !document.body.classList.contains('is-public-readonly') &&
+      window.PairDocsUI &&
+      typeof window.PairDocsUI.openPanel === 'function'
+    ) {
+      window.PairDocsUI.openPanel('chat');
     }
 
     applyChatLockUI();
@@ -392,25 +409,11 @@
   }
 
   function initChat() {
-    const {
-      chatPane,
-      toggleChatBtn,
-      closeChatBtn,
-      chatLockBtn,
-      chatForm
-    } = getElements();
+    const { chatLockBtn, chatForm } = getElements();
 
-    if (toggleChatBtn && chatPane) {
-      toggleChatBtn.addEventListener('click', function () {
-        chatPane.classList.toggle('is-open');
-      });
-    }
-
-    if (closeChatBtn && chatPane) {
-      closeChatBtn.addEventListener('click', function () {
-        chatPane.classList.remove('is-open');
-      });
-    }
+    window.PairDocsChat = {
+      scrollToBottom: scrollToBottom
+    };
 
     if (chatLockBtn) {
       chatLockBtn.addEventListener('click', handleToggleLock);

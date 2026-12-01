@@ -4,11 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PairDocs — Collaborative Markdown Workspace</title>
-  <meta name="description" content="A minimalist editorial workspace for writing, editing, and collaborating on Markdown documents.">
+  <meta name="description" content="A calm, paper-like workspace for writing, editing, and sharing Markdown documents.">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pairdocs-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="site-header">
@@ -27,6 +37,9 @@
 
       <nav class="header-nav" aria-label="Primary navigation">
         <a href="privacy.html" class="nav-link">Privacy</a>
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-sm" aria-label="Toggle color theme" title="Switch light or dark theme">
+          Theme
+        </button>
 
         <div id="nav-user-menu" class="nav-user-menu hidden">
           <div class="user-chip">
@@ -50,15 +63,15 @@
       <div class="hero-inner">
         <span class="badge badge-neutral">
           <span class="badge-dot" aria-hidden="true"></span>
-          Minimalist Markdown Collaboration
+          Word-Style Markdown Workspace
         </span>
 
-        <h1 class="hero-title">Write Markdown together, without the noise.</h1>
+        <h1 class="hero-title">Write naturally on paper, save cleanly in Markdown.</h1>
 
         <p class="hero-subtitle">
-          PairDocs is a calm, distraction-free workspace for drafting and sharing
-          <code>.md</code> documents in real time. Clean typography, plain text files,
-          and focused collaboration.
+          PairDocs gives every writer a calm, Microsoft Word–style page with
+          headings, tables, checklists, and live collaboration—stored in pure
+          <code>.md</code> files you always own.
         </p>
 
         <div class="hero-actions">
@@ -78,18 +91,21 @@
           </p>
         </div>
 
-        <div class="hero-preview-card" aria-label="Example Markdown document preview">
+        <div class="hero-preview-card" aria-label="Sample document page">
           <div class="hero-preview-bar">
-            <span class="font-mono">architecture-notes.md</span>
-            <span class="badge badge-success">Synced</span>
+            <span class="font-mono">editorial-notes.md</span>
+            <span class="badge badge-success">All changes saved</span>
           </div>
-          <pre class="hero-preview-code"><code># Q4 Editorial Spec
-
-Write in pure Markdown with zero formatting lock-in.
-
-- Crisp white surfaces and `#e5e7eb` hairline borders
-- Monospace drafting pane paired with inline discussion
-- Instant `.md` storage backed by Supabase</code></pre>
+          <div class="hero-preview-body">
+            <h2 style="margin-top: 0; font-family: var(--font-sans); color: var(--h-primary);">Q4 Editorial Spec</h2>
+            <p style="margin-bottom: 0.75rem;">
+              Format directly on the page with familiar shortcuts like <kbd>Ctrl+B</kbd> or type
+              <code>## </code> for headings—stored transparently as portable Markdown.
+            </p>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">
+              ✓ Real-time collaborator chat &nbsp;·&nbsp; ✓ Custom right-click tools &nbsp;·&nbsp; ✓ One-click <code>.md</code> export
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -124,7 +140,7 @@ Write in pure Markdown with zero formatting lock-in.
           <span id="my-docs-count" class="badge badge-neutral">0</span>
         </div>
         <div id="my-docs-grid" class="doc-grid">
-          <div class="doc-empty-state">Loading your documents...</div>
+          <div class="doc-empty-state">Loading your documents…</div>
         </div>
       </section>
 
@@ -134,7 +150,7 @@ Write in pure Markdown with zero formatting lock-in.
           <span id="shared-docs-count" class="badge badge-neutral">0</span>
         </div>
         <div id="shared-docs-grid" class="doc-grid">
-          <div class="doc-empty-state">Loading shared documents...</div>
+          <div class="doc-empty-state">Loading shared documents…</div>
         </div>
       </section>
     </div>
@@ -156,7 +172,7 @@ Write in pure Markdown with zero formatting lock-in.
       <div class="modal-body">
         <p class="text-sm text-secondary" style="margin: 0;">
           Are you sure you want to permanently delete
-          <strong id="delete-doc-name" class="text-primary"></strong>?
+          “<strong id="delete-doc-name" class="text-primary"></strong>”?
           This action cannot be undone.
         </p>
         <p id="delete-doc-error" class="form-feedback is-invalid hidden" role="alert"></p>
@@ -217,7 +233,7 @@ Write in pure Markdown with zero formatting lock-in.
   </div>
 
   <footer class="site-footer">
-    <div class="container site-footer-inner">
+    <div class="container site-header-inner site-footer-inner">
       <span>&copy; 2026 PairDocs. Plain-text Markdown workspace.</span>
       <div class="flex items-center gap-4">
         <a href="privacy.html" class="nav-link">Privacy Policy</a>
@@ -227,6 +243,7 @@ Write in pure Markdown with zero formatting lock-in.
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/dashboard.js"></script>
 </body>

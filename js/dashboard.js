@@ -230,6 +230,7 @@
         (sharedResult.error && sharedResult.error.message) ||
         'Failed to load documents.';
       showDashboardError(errMsg);
+      if (typeof window.showToast === 'function') window.showToast(errMsg, 'error');
     }
 
     const ownedDocs = ownedResult.data || [];
@@ -284,7 +285,9 @@
         newDocBtn.disabled = false;
         newDocBtn.textContent = '+ New Markdown Doc';
       }
-      showDashboardError((error && error.message) || 'Could not create a new document.');
+      const msg = (error && error.message) || 'Could not create a new document.';
+      showDashboardError(msg);
+      if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       return;
     }
 
@@ -316,14 +319,19 @@
         confirmDeleteBtn.disabled = false;
         confirmDeleteBtn.textContent = 'Delete';
       }
+      const msg = error.message || 'Could not delete document.';
       if (deleteDocError) {
-        deleteDocError.textContent = error.message || 'Could not delete document.';
+        deleteDocError.textContent = msg;
         deleteDocError.classList.remove('hidden');
       }
+      if (typeof window.showToast === 'function') window.showToast(msg, 'error');
       return;
     }
 
     closeDeleteModal();
+    if (typeof window.showToast === 'function') {
+      window.showToast('Document deleted', 'info');
+    }
     await loadDashboardDocuments(currentUser);
   }
 
