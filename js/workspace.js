@@ -12,12 +12,16 @@
   let currentUser = null;
   let currentRole = 'visitor'; // 'owner' | 'collaborator' | 'visitor'
   let isPublicPreviewMode = false;
+  let documentChannel = null;
 
   function getElements() {
     return {
       ownerControls: document.getElementById('owner-controls'),
       publicToggleInput: document.getElementById('public-toggle-input'),
       publicToggleLabel: document.getElementById('public-toggle-label'),
+      docLockBtn: document.getElementById('doc-lock-btn'),
+      ownerLockedBadge: document.getElementById('owner-locked-badge'),
+      docLockedBanner: document.getElementById('doc-locked-banner'),
       copyShareLinkBtn: document.getElementById('copy-share-link-btn'),
       openShareModalBtn: document.getElementById('open-share-modal-btn'),
       previewPublicBtn: document.getElementById('preview-public-btn'),
@@ -60,6 +64,42 @@
     }
   }
 
+  function syncEditorReadOnlyState() {
+    const isMember = currentRole === 'owner' || currentRole === 'collaborator';
+    const isCollaboratorLocked =
+      currentRole === 'collaborator' && Boolean(currentDoc && currentDoc.doc_locked);
+    const shouldBeReadOnly = !isMember || isPublicPreviewMode || isCollaboratorLocked;
+
+    if (window.PairDocsEditor && typeof window.PairDocsEditor.setReadOnly === 'function') {
+      window.PairDocsEditor.setReadOnly(shouldBeReadOnly);
+    }
+  }
+
+  function applyDocLockUI() {
+    const { docLockBtn, ownerLockedBadge, docLockedBanner } = getElements();
+    const isDocLocked = Boolean(currentDoc && currentDoc.doc_locked);
+    const isOwner = currentRole === 'owner';
+    const isCollaborator = currentRole === 'collaborator';
+
+    if (docLockBtn) {
+      docLockBtn.classList.toggle('hidden', !isOwner);
+      docLockBtn.textContent = isDocLocked ? 'Unlock Editing' : 'Lock Editing';
+    }
+
+    if (ownerLockedBadge) {
+      ownerLockedBadge.classList.toggle('hidden', !(isOwner && isDocLocked));
+    }
+
+    if (docLockedBanner) {
+      docLockedBanner.classList.toggle(
+        'hidden',
+        !(isCollaborator && isDocLocked && !isPublicPreviewMode)
+      );
+    }
+
+    syncEditorReadOnlyState();
+  }
+
   function applyPublicReadOnlyUI(readOnly) {
     const { previewPublicBtn } = getElements();
 
@@ -69,13 +109,11 @@
       window.PairDocsUI.closePanel();
     }
 
-    if (window.PairDocsEditor && typeof window.PairDocsEditor.setReadOnly === 'function') {
-      window.PairDocsEditor.setReadOnly(readOnly);
-    }
-
     if (previewPublicBtn) {
       previewPublicBtn.textContent = readOnly ? 'Exit Public Preview' : 'Preview Public';
     }
+
+    applyDocLockUI();
   }
 
   function updateVisibilityToggleUI(isPublic) {
@@ -161,6 +199,104 @@
     );
 
     renderRoleUI();
+    await subscribeDocumentRealtime();
+  }
+
+  async function teardownDocumentRealtime() {
+    const client = window.supabaseClient;
+    if (!client || !documentChannel) return;
+    await client.removeChannel(documentChannel);
+    documentChannel = null;
+  }
+
+  async function subscribeDocumentRealtime() {
+    const client = window.supabaseClient;
+    if (!client || !currentDoc) return;
+
+    await teardownDocumentRealtime();
+
+    // Realtime UPDATE events on documents (doc_locked, is_public, content, title)
+    documentChannel = client
+      .channel(`doc-updates:${currentDoc.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'documents',
+          filter: `id=eq.${currentDoc.id}`
+        },
+        function (payload) {
+          const updated = payload && payload.new;
+          if (!updated) return;
+
+          if (typeof updated.doc_locked === 'boolean') {
+            const changed = updated.doc_locked !== Boolean(currentDoc.doc_locked);
+            currentDoc.doc_locked = updated.doc_locked;
+            applyDocLockUI();
+
+            if (changed && currentRole === 'collaborator') {
+              notify(
+                updated.doc_locked
+                  ? 'Document editing locked by admin'
+                  : 'Document editing unlocked by admin',
+                updated.doc_locked ? 'warning' : 'success'
+              );
+            }
+          }
+
+          if (typeof updated.is_public === 'boolean') {
+            currentDoc.is_public = updated.is_public;
+            updateVisibilityToggleUI(updated.is_public);
+            if (currentRole === 'visitor' && !updated.is_public) {
+              window.location.replace('index.html');
+              return;
+            }
+          }
+
+          if (
+            window.PairDocsEditor &&
+            typeof window.PairDocsEditor.applyRemoteUpdate === 'function'
+          ) {
+            window.PairDocsEditor.applyRemoteUpdate(updated);
+          }
+        }
+      )
+      .subscribe();
+  }
+
+  async function handleToggleDocLock() {
+    const client = window.supabaseClient;
+    const { docLockBtn } = getElements();
+    if (!client || !currentDoc || currentRole !== 'owner' || !docLockBtn) return;
+
+    const nextLocked = !Boolean(currentDoc.doc_locked);
+    docLockBtn.disabled = true;
+
+    const { error } = await client
+      .from('documents')
+      .update({
+        doc_locked: nextLocked,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', currentDoc.id)
+      .eq('owner_id', currentUser.id);
+
+    docLockBtn.disabled = false;
+
+    if (error) {
+      notify(error.message || 'Failed to update edit lock.', 'error');
+      return;
+    }
+
+    currentDoc.doc_locked = nextLocked;
+    applyDocLockUI();
+    notify(
+      nextLocked
+        ? 'Document editing locked for collaborators'
+        : 'Document editing unlocked',
+      'info'
+    );
   }
 
   async function handleTogglePublic() {
@@ -447,6 +583,7 @@
   function initWorkspace() {
     const {
       publicToggleInput,
+      docLockBtn,
       copyShareLinkBtn,
       openShareModalBtn,
       previewPublicBtn,
@@ -458,6 +595,10 @@
 
     if (publicToggleInput) {
       publicToggleInput.addEventListener('change', handleTogglePublic);
+    }
+
+    if (docLockBtn) {
+      docLockBtn.addEventListener('click', handleToggleDocLock);
     }
 
     if (copyShareLinkBtn) {
@@ -522,10 +663,15 @@
   });
 
   window.addEventListener('pairdocs:signed-out', function () {
+    teardownDocumentRealtime();
     if (currentDoc) {
       isPublicPreviewMode = false;
       resolveDocumentRole(currentDoc);
     }
+  });
+
+  window.addEventListener('beforeunload', function () {
+    teardownDocumentRealtime();
   });
 
   document.addEventListener('DOMContentLoaded', initWorkspace);

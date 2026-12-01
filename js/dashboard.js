@@ -275,7 +275,7 @@
         title: 'Untitled Document',
         content: '# Untitled Document\n\nStart writing...',
         is_public: false,
-        chat_locked: false
+        doc_locked: false
       })
       .select('id')
       .single();

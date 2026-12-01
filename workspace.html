@@ -39,6 +39,7 @@
       <span id="doc-title-readonly" class="doc-title-readonly hidden">Untitled Document</span>
 
       <span id="save-status-badge" class="badge badge-neutral" aria-live="polite">Loading…</span>
+      <span id="owner-locked-badge" class="badge badge-warning hidden">Locked for collaborators</span>
     </div>
 
     <div class="workspace-header-right flex-wrap">
@@ -47,6 +48,9 @@
           <input type="checkbox" id="public-toggle-input" class="switch-input" aria-label="Make document public">
           <span id="public-toggle-label">Private</span>
         </label>
+        <button type="button" id="doc-lock-btn" class="btn btn-secondary btn-sm" aria-label="Lock or unlock document editing" title="Lock or unlock document editing for collaborators">
+          Lock Editing
+        </button>
         <button type="button" id="copy-share-link-btn" class="btn btn-secondary btn-sm" aria-label="Copy share link" title="Copy document link">
           Copy link
         </button>
@@ -160,6 +164,10 @@
     <a href="index.html" class="btn btn-secondary btn-sm">Back to Dashboard</a>
   </div>
 
+  <div id="doc-locked-banner" class="doc-locked-banner hidden" role="status">
+    Document editing has been locked by the admin (Read-only mode).
+  </div>
+
   <!-- Main Workspace Shell: Centered Paper Page + Right Side Panel -->
   <div class="workspace-shell">
     <main class="workspace-canvas" aria-label="Document canvas">
@@ -201,11 +209,6 @@
             <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Discussion</span>
             <span id="chat-live-badge" class="badge badge-success">Live</span>
           </div>
-          <button type="button" id="chat-lock-btn" class="btn btn-secondary btn-sm hidden">Lock Chat</button>
-        </div>
-
-        <div id="chat-locked-banner" class="chat-locked-banner hidden" role="status">
-          Chat has been locked by the admin
         </div>
 
         <div id="chat-messages" class="chat-messages">

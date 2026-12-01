@@ -1168,6 +1168,17 @@ kbd,
   flex-shrink: 0;
 }
 
+.doc-locked-banner {
+  padding: 0.55rem 1.25rem;
+  border-bottom: 1px solid var(--warning);
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  text-align: center;
+  flex-shrink: 0;
+}
+
 .workspace-shell {
   flex: 1 1 auto;
   min-height: 0;
@@ -1489,16 +1500,6 @@ kbd,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.chat-locked-banner {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--line);
-  background-color: var(--warning-soft);
-  color: var(--warning);
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-align: center;
 }
 
 .chat-messages {
@@ -1857,6 +1858,8 @@ body.is-public-readonly .workspace-header {
 body.is-public-readonly .ribbon-bar,
 body.is-public-readonly .side-panel,
 body.is-public-readonly .status-bar,
+body.is-public-readonly .doc-locked-banner,
+body.is-public-readonly #owner-locked-badge,
 body.is-public-readonly #toggle-panel-btn,
 body.is-public-readonly #save-status-badge,
 body.is-public-readonly #owner-controls,

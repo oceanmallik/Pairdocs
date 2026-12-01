@@ -1,5 +1,5 @@
 /**
- * PairDocs — Real-Time Side Chat & Admin Lock Enforcement
+ * PairDocs — Real-Time Side Chat (Owner & Invited Collaborators)
  */
 (function () {
   const FALLBACK_AVATAR =
@@ -12,7 +12,6 @@
   let currentUser = null;
   let currentRole = 'visitor';
   let messagesChannel = null;
-  let documentChannel = null;
   let renderedMessageIds = new Set();
   let profileCache = new Map();
   let loadSeq = 0;
@@ -21,8 +20,6 @@
     return {
       sidePanel: document.getElementById('side-panel'),
       chatTabBtn: document.getElementById('tab-btn-chat'),
-      chatLockBtn: document.getElementById('chat-lock-btn'),
-      chatLockedBanner: document.getElementById('chat-locked-banner'),
       chatMessages: document.getElementById('chat-messages'),
       chatForm: document.getElementById('chat-form'),
       chatInput: document.getElementById('chat-input'),
@@ -41,43 +38,6 @@
     const { chatMessages } = getElements();
     if (!chatMessages) return;
     chatMessages.scrollTop = chatMessages.scrollHeight;
-  }
-
-  function applyChatLockUI() {
-    const {
-      chatLockBtn,
-      chatLockedBanner,
-      chatInput,
-      chatSendBtn
-    } = getElements();
-
-    const isLocked = Boolean(currentDoc && currentDoc.chat_locked);
-    const isOwner = currentRole === 'owner';
-
-    if (chatLockBtn) {
-      chatLockBtn.classList.toggle('hidden', !isOwner);
-      chatLockBtn.textContent = isLocked ? 'Unlock Chat' : 'Lock Chat';
-    }
-
-    if (chatLockedBanner) {
-      chatLockedBanner.classList.toggle('hidden', !isLocked);
-    }
-
-    const disableInput = isLocked && !isOwner;
-    if (chatInput) {
-      chatInput.disabled = disableInput;
-      if (disableInput) {
-        chatInput.placeholder = 'Chat is locked by admin';
-      } else if (isLocked && isOwner) {
-        chatInput.placeholder = 'Chat locked (Admin can post)...';
-      } else {
-        chatInput.placeholder = 'Write a message...';
-      }
-    }
-
-    if (chatSendBtn) {
-      chatSendBtn.disabled = disableInput;
-    }
   }
 
   function buildMessageElement(msg) {
@@ -181,7 +141,7 @@
 
     const seq = ++loadSeq;
     renderedMessageIds.clear();
-    chatMessages.innerHTML = '<p class="text-xs text-muted chat-empty-placeholder">Loading messages...</p>';
+    chatMessages.innerHTML = '<p class="text-xs text-muted chat-empty-placeholder">Loading messages…</p>';
 
     const { data, error } = await client
       .from('document_messages')
@@ -228,10 +188,6 @@
       await client.removeChannel(messagesChannel);
       messagesChannel = null;
     }
-    if (documentChannel) {
-      await client.removeChannel(documentChannel);
-      documentChannel = null;
-    }
   }
 
   async function subscribeRealtime() {
@@ -240,7 +196,7 @@
 
     await teardownRealtime();
 
-    // Channel 1: INSERT events on document_messages
+    // INSERT events on document_messages
     messagesChannel = client
       .channel(`doc-messages:${currentDoc.id}`)
       .on(
@@ -260,36 +216,6 @@
         }
       )
       .subscribe();
-
-    // Channel 2: UPDATE events on documents (chat_locked & content)
-    documentChannel = client
-      .channel(`doc-updates:${currentDoc.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'documents',
-          filter: `id=eq.${currentDoc.id}`
-        },
-        function (payload) {
-          const updated = payload && payload.new;
-          if (!updated) return;
-
-          if (typeof updated.chat_locked === 'boolean') {
-            currentDoc.chat_locked = updated.chat_locked;
-            applyChatLockUI();
-          }
-
-          if (
-            window.PairDocsEditor &&
-            typeof window.PairDocsEditor.applyRemoteUpdate === 'function'
-          ) {
-            window.PairDocsEditor.applyRemoteUpdate(updated);
-          }
-        }
-      )
-      .subscribe();
   }
 
   async function handleSendMessage(event) {
@@ -301,7 +227,6 @@
 
     const isMember = currentRole === 'owner' || currentRole === 'collaborator';
     if (!isMember) return;
-    if (currentDoc.chat_locked && currentRole !== 'owner') return;
 
     const text = chatInput.value.trim();
     if (!text) return;
@@ -319,7 +244,8 @@
       .select('id, document_id, user_id, content, created_at, profiles (username, avatar_url)')
       .single();
 
-    applyChatLockUI();
+    chatInput.disabled = false;
+    if (chatSendBtn) chatSendBtn.disabled = false;
 
     if (error) {
       chatInput.focus();
@@ -339,41 +265,8 @@
     chatInput.focus();
   }
 
-  async function handleToggleLock() {
-    const client = window.supabaseClient;
-    const { chatLockBtn } = getElements();
-    if (!client || !currentDoc || currentRole !== 'owner' || !chatLockBtn) return;
-
-    const nextLocked = !Boolean(currentDoc.chat_locked);
-    chatLockBtn.disabled = true;
-
-    const { error } = await client
-      .from('documents')
-      .update({
-        chat_locked: nextLocked,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', currentDoc.id)
-      .eq('owner_id', currentUser.id);
-
-    chatLockBtn.disabled = false;
-
-    if (error) {
-      if (typeof window.showToast === 'function') {
-        window.showToast(error.message || 'Failed to update chat lock.', 'error');
-      }
-      return;
-    }
-
-    currentDoc.chat_locked = nextLocked;
-    applyChatLockUI();
-    if (typeof window.showToast === 'function') {
-      window.showToast(nextLocked ? 'Chat locked by admin' : 'Chat unlocked', 'info');
-    }
-  }
-
   async function handleRoleResolved(context) {
-    const { chatTabBtn } = getElements();
+    const { chatTabBtn, chatInput, chatSendBtn } = getElements();
     if (!context || !context.doc) return;
 
     currentDoc = context.doc;
@@ -384,6 +277,14 @@
 
     if (chatTabBtn) {
       chatTabBtn.classList.toggle('hidden', !isMember);
+    }
+
+    if (chatInput) {
+      chatInput.disabled = !isMember;
+      chatInput.placeholder = 'Write a message…';
+    }
+    if (chatSendBtn) {
+      chatSendBtn.disabled = !isMember;
     }
 
     if (!isMember) {
@@ -403,21 +304,16 @@
       window.PairDocsUI.openPanel('chat');
     }
 
-    applyChatLockUI();
     await loadMessages();
     await subscribeRealtime();
   }
 
   function initChat() {
-    const { chatLockBtn, chatForm } = getElements();
+    const { chatForm } = getElements();
 
     window.PairDocsChat = {
       scrollToBottom: scrollToBottom
     };
-
-    if (chatLockBtn) {
-      chatLockBtn.addEventListener('click', handleToggleLock);
-    }
 
     if (chatForm) {
       chatForm.addEventListener('submit', handleSendMessage);

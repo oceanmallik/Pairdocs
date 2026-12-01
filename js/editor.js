@@ -870,9 +870,14 @@
 
   function handlePaste(event) {
     const { pageEl } = getElements();
-    if (!pageEl || isReadOnlyMode) return;
-
     const cb = event.clipboardData;
+    if (!pageEl || isReadOnlyMode) {
+      if (isReadOnlyMode && cb && hasClipboardImage(cb)) {
+        event.preventDefault();
+      }
+      return;
+    }
+
     if (!cb) return;
 
     if (hasClipboardImage(cb)) {
@@ -1338,7 +1343,7 @@
 
     const { data: doc, error } = await client
       .from('documents')
-      .select('id, owner_id, title, content, is_public, chat_locked, updated_at, created_at')
+      .select('id, owner_id, title, content, is_public, doc_locked, updated_at, created_at')
       .eq('id', docId)
       .maybeSingle();
 
@@ -1489,13 +1494,14 @@
 
       pageEl.addEventListener('dragover', function (event) {
         if (
-          !isReadOnlyMode &&
           event.dataTransfer &&
           event.dataTransfer.types &&
           Array.from(event.dataTransfer.types).includes('Files')
         ) {
           event.preventDefault();
-          pageEl.classList.add('is-drag-over');
+          if (!isReadOnlyMode) {
+            pageEl.classList.add('is-drag-over');
+          }
         }
       });
 
@@ -1505,13 +1511,13 @@
 
       pageEl.addEventListener('drop', function (event) {
         pageEl.classList.remove('is-drag-over');
-        if (isReadOnlyMode) return;
         const files = event.dataTransfer && event.dataTransfer.files;
         if (!files || files.length === 0) return;
 
         const imageFile = Array.from(files).find(isImageFile);
         if (imageFile) {
           event.preventDefault();
+          if (isReadOnlyMode) return;
           openPostimagesModal((imageFile.name || '').replace(/\.[^.]+$/, ''));
         }
       });
