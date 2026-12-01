@@ -58,6 +58,7 @@
       docxModal: document.getElementById('docx-export-modal'),
       docxForm: document.getElementById('docx-export-form'),
       docxPaperSize: document.getElementById('docx-paper-size'),
+      docxFontFamily: document.getElementById('docx-font-family'),
       docxMarginPresetBtns: document.querySelectorAll('#docx-export-modal [data-margin-preset]'),
       docxMarginTop: document.getElementById('docx-margin-top'),
       docxMarginBottom: document.getElementById('docx-margin-bottom'),
@@ -1373,6 +1374,17 @@
     A5: 'A5'
   };
 
+  const DOCX_FONT_FAMILIES = {
+    default: {
+      css: "Calibri, 'Segoe UI', Arial, sans-serif",
+      label: 'Default'
+    },
+    times: {
+      css: '"Times New Roman", Times, serif',
+      label: 'Times New Roman'
+    }
+  };
+
   let activeMarginPreset = 'normal';
 
   function setMarginPresetUI(presetKey) {
@@ -1430,6 +1442,7 @@
       titleInput,
       titleReadonly,
       docxPaperSize,
+      docxFontFamily,
       docxMarginTop,
       docxMarginBottom,
       docxMarginLeft,
@@ -1468,6 +1481,8 @@
     }
 
     const paperSize = (docxPaperSize && docxPaperSize.value) || 'A4';
+    const fontKey = (docxFontFamily && docxFontFamily.value) || 'default';
+    const fontConfig = DOCX_FONT_FAMILIES[fontKey] || DOCX_FONT_FAMILIES.default;
     const orientationInput = document.querySelector('input[name="docx-orientation"]:checked');
     const orientation = orientationInput ? orientationInput.value : 'portrait';
     const includeTitle = docxIncludeTitle ? docxIncludeTitle.checked : true;
@@ -1493,12 +1508,14 @@
       '<html>',
       '<head>',
       '<meta charset="utf-8">',
-      '<style>',
+      `<style>`,
       `@page { size: ${paperSize} ${orientation}; margin: ${topIn}in ${rightIn}in ${bottomIn}in ${leftIn}in; }`,
-      "body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1f2937; }",
+      `body, p, h1, h2, h3, h4, li, td, th, blockquote { font-family: ${fontConfig.css}; }`,
+      'body { font-size: 11pt; line-height: 1.5; color: #1f2937; }',
       'h1 { font-size: 22pt; font-weight: bold; color: #111827; margin: 0 0 12pt; border-bottom: 1pt solid #d1d5db; padding-bottom: 4pt; }',
       'h2 { font-size: 16pt; font-weight: bold; color: #1f2937; margin: 14pt 0 6pt; }',
       'h3 { font-size: 13pt; font-weight: bold; color: #374151; margin: 12pt 0 4pt; }',
+      'h4 { font-size: 11.5pt; font-weight: bold; color: #374151; margin: 10pt 0 4pt; }',
       'p { margin: 0 0 8pt; }',
       'a { color: #2563eb; text-decoration: underline; }',
       'ul, ol { margin: 0 0 8pt 18pt; }',
@@ -1534,7 +1551,10 @@
         'Custom';
       const orientNote = orientation === 'landscape' ? ' Landscape' : '';
       if (typeof window.showToast === 'function') {
-        window.showToast(`Exported ${paperLabel}${orientNote} (${presetLabel} margins) .docx`, 'success');
+        window.showToast(
+          `Exported ${paperLabel}${orientNote}, ${fontConfig.label} (${presetLabel} margins) .docx`,
+          'success'
+        );
       }
     } catch (err) {
       if (typeof window.showToast === 'function') {
