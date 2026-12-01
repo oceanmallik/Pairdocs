@@ -795,6 +795,11 @@ kbd,
   outline: none;
 }
 
+.markdown-editor.is-drag-over {
+  background-color: var(--accent-blue-soft);
+  box-shadow: inset 0 0 0 2px var(--accent-blue);
+}
+
 .workspace-preview-pane {
   display: flex;
   flex-direction: column;

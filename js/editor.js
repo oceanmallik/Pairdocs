@@ -8,6 +8,7 @@
   let autoSaveTimer = null;
   let saveSeq = 0;
   let isDocumentLoaded = false;
+  let savedSelection = { start: 0, end: 0 };
 
   function getElements() {
     return {
@@ -20,7 +21,14 @@
       errorText: document.getElementById('workspace-error-text'),
       toolbarBtns: document.querySelectorAll('.formatting-toolbar [data-md-action]'),
       toggleChatBtn: document.getElementById('toggle-chat-btn'),
-      chatPane: document.getElementById('workspace-chat-pane')
+      chatPane: document.getElementById('workspace-chat-pane'),
+      postimagesModal: document.getElementById('postimages-modal'),
+      postimagesForm: document.getElementById('postimages-form'),
+      postimagesAltInput: document.getElementById('postimages-alt-input'),
+      postimagesUrlInput: document.getElementById('postimages-url-input'),
+      postimagesError: document.getElementById('postimages-error'),
+      closePostimagesBtn: document.getElementById('close-postimages-modal-btn'),
+      cancelPostimagesBtn: document.getElementById('cancel-postimages-modal-btn')
     };
   }
 
@@ -202,17 +210,8 @@
         break;
       }
       case 'image': {
-        const alt = selected || 'alt text';
-        const imageUrl = 'https://example.com/image.png';
-        replacement = `![${alt}](${imageUrl})`;
-        if (selected) {
-          selectStartOffset = alt.length + 4;
-          selectEndOffset = selectStartOffset + imageUrl.length;
-        } else {
-          selectStartOffset = 2;
-          selectEndOffset = 2 + alt.length;
-        }
-        break;
+        openPostimagesModal(selected);
+        return;
       }
       default:
         return;
@@ -227,6 +226,109 @@
 
     renderPreview(editorTextarea.value);
     scheduleAutoSave();
+  }
+
+  function showPostimagesError(message) {
+    const { postimagesError } = getElements();
+    if (!postimagesError) return;
+    if (message) {
+      postimagesError.textContent = message;
+      postimagesError.classList.remove('hidden');
+    } else {
+      postimagesError.textContent = '';
+      postimagesError.classList.add('hidden');
+    }
+  }
+
+  function openPostimagesModal(prefillAlt) {
+    const {
+      editorTextarea,
+      postimagesModal,
+      postimagesAltInput,
+      postimagesUrlInput
+    } = getElements();
+
+    if (!postimagesModal || !editorTextarea || editorTextarea.disabled) return;
+
+    savedSelection = {
+      start: editorTextarea.selectionStart,
+      end: editorTextarea.selectionEnd
+    };
+
+    showPostimagesError('');
+    if (postimagesAltInput) {
+      postimagesAltInput.value = prefillAlt || '';
+    }
+    if (postimagesUrlInput) {
+      postimagesUrlInput.value = '';
+    }
+
+    postimagesModal.classList.add('is-open');
+    setTimeout(function () {
+      if (postimagesUrlInput) {
+        postimagesUrlInput.focus();
+      }
+    }, 50);
+  }
+
+  function closePostimagesModal() {
+    const { postimagesModal, editorTextarea } = getElements();
+    if (postimagesModal) {
+      postimagesModal.classList.remove('is-open');
+    }
+    showPostimagesError('');
+    if (editorTextarea && !editorTextarea.disabled) {
+      editorTextarea.focus();
+    }
+  }
+
+  function handlePostimagesSubmit(event) {
+    event.preventDefault();
+
+    const { editorTextarea, postimagesAltInput, postimagesUrlInput } = getElements();
+    if (!editorTextarea || editorTextarea.disabled || !postimagesUrlInput) return;
+
+    const imageUrl = postimagesUrlInput.value.trim();
+    if (!/^https?:\/\/\S+$/i.test(imageUrl)) {
+      showPostimagesError('Please enter a valid Direct Image URL starting with http:// or https://.');
+      postimagesUrlInput.focus();
+      return;
+    }
+
+    const altText = postimagesAltInput ? postimagesAltInput.value.trim() : '';
+    const markdownImage = `![${altText}](${imageUrl})`;
+
+    const insertStart = savedSelection.start;
+    const insertEnd = savedSelection.end;
+
+    editorTextarea.setRangeText(markdownImage, insertStart, insertEnd, 'end');
+    renderPreview(editorTextarea.value);
+    scheduleAutoSave();
+    closePostimagesModal();
+
+    const caretPos = insertStart + markdownImage.length;
+    editorTextarea.setSelectionRange(caretPos, caretPos);
+  }
+
+  function isImageFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('image/')) return true;
+    return /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name || '');
+  }
+
+  function hasClipboardImage(clipboardData) {
+    if (!clipboardData) return false;
+    if (clipboardData.files && clipboardData.files.length > 0) {
+      if (Array.from(clipboardData.files).some(isImageFile)) {
+        return true;
+      }
+    }
+    if (clipboardData.items && clipboardData.items.length > 0) {
+      return Array.from(clipboardData.items).some(function (item) {
+        return item.kind === 'file' && item.type && item.type.startsWith('image/');
+      });
+    }
+    return false;
   }
 
   function sanitizeFilename(rawTitle) {
@@ -337,13 +439,78 @@
       toolbarBtns,
       exportBtn,
       toggleChatBtn,
-      chatPane
+      chatPane,
+      postimagesModal,
+      postimagesForm,
+      closePostimagesBtn,
+      cancelPostimagesBtn
     } = getElements();
 
     if (editorTextarea) {
       editorTextarea.addEventListener('input', function () {
         renderPreview(editorTextarea.value);
         scheduleAutoSave();
+      });
+
+      editorTextarea.addEventListener('paste', function (event) {
+        if (hasClipboardImage(event.clipboardData)) {
+          event.preventDefault();
+          openPostimagesModal('');
+        }
+      });
+
+      editorTextarea.addEventListener('dragover', function (event) {
+        if (
+          event.dataTransfer &&
+          event.dataTransfer.types &&
+          Array.from(event.dataTransfer.types).includes('Files')
+        ) {
+          event.preventDefault();
+          editorTextarea.classList.add('is-drag-over');
+        }
+      });
+
+      editorTextarea.addEventListener('dragleave', function () {
+        editorTextarea.classList.remove('is-drag-over');
+      });
+
+      editorTextarea.addEventListener('drop', function (event) {
+        editorTextarea.classList.remove('is-drag-over');
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || files.length === 0) return;
+
+        const imageFile = Array.from(files).find(isImageFile);
+        if (imageFile) {
+          event.preventDefault();
+          const suggestedAlt = (imageFile.name || '').replace(/\.[^.]+$/, '');
+          openPostimagesModal(suggestedAlt);
+        }
+      });
+    }
+
+    if (postimagesForm) {
+      postimagesForm.addEventListener('submit', handlePostimagesSubmit);
+    }
+
+    if (closePostimagesBtn) {
+      closePostimagesBtn.addEventListener('click', closePostimagesModal);
+    }
+
+    if (cancelPostimagesBtn) {
+      cancelPostimagesBtn.addEventListener('click', closePostimagesModal);
+    }
+
+    if (postimagesModal) {
+      postimagesModal.addEventListener('click', function (event) {
+        if (event.target === postimagesModal) {
+          closePostimagesModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && postimagesModal.classList.contains('is-open')) {
+          closePostimagesModal();
+        }
       });
     }
 

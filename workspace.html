@@ -124,6 +124,62 @@
     </aside>
   </div>
 
+  <!-- Add Image via Postimages Modal Overlay -->
+  <div id="postimages-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="postimages-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="postimages-modal-title" class="modal-title">Add Image via Postimages</h2>
+        <button type="button" id="close-postimages-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="postimages-form" novalidate>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-4" style="margin-top: 0;">
+            To keep PairDocs fast and lightweight, upload your image on Postimages, copy the Direct Link, and paste it below.
+          </p>
+
+          <div class="mb-4">
+            <a
+              href="https://postimages.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm"
+            >
+              Open Postimages &nearr;
+            </a>
+          </div>
+
+          <div class="mb-4">
+            <label for="postimages-alt-input" class="form-label">Alt Text <span class="text-muted">(optional)</span></label>
+            <input
+              type="text"
+              id="postimages-alt-input"
+              class="input"
+              placeholder="Describe the image"
+              autocomplete="off"
+            >
+          </div>
+
+          <div>
+            <label for="postimages-url-input" class="form-label">Direct Image URL</label>
+            <input
+              type="url"
+              id="postimages-url-input"
+              class="input font-mono"
+              placeholder="https://i.postimg.cc/..."
+              autocomplete="off"
+              required
+            >
+            <p id="postimages-error" class="form-feedback is-invalid hidden" role="alert"></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-postimages-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+          <button type="submit" id="insert-postimages-btn" class="btn btn-primary btn-sm">Insert Image</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Share Document Modal Overlay -->
   <div id="share-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
     <div class="modal">
