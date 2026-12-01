@@ -1029,15 +1029,22 @@ kbd,
 }
 
 .save-status-badge {
-  gap: 0.32rem;
-  padding: 0.175rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 0.45rem;
   flex-shrink: 0;
 }
 
 .save-status-badge svg {
-  width: 13px;
-  height: 13px;
   flex-shrink: 0;
+}
+
+.save-status-spinner {
+  display: none;
 }
 
 @keyframes pairdocs-spin {
@@ -1046,8 +1053,9 @@ kbd,
   }
 }
 
-.save-status-badge.is-saving svg {
-  animation: pairdocs-spin 0.9s linear infinite;
+.save-status-badge.is-saving .save-status-spinner {
+  display: inline-block;
+  animation: pairdocs-spin 0.85s linear infinite;
 }
 
 .owner-controls {

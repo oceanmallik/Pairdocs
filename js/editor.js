@@ -81,11 +81,18 @@
     const { saveStatusBadge, saveStatusIcon, saveStatusText } = getElements();
     if (!saveStatusBadge) return;
 
+    const fullLabel =
+      label === 'Saved'
+        ? 'All changes saved'
+        : label === 'Saving…'
+        ? 'Saving changes…'
+        : label;
+
     if (saveStatusText) {
-      saveStatusText.textContent = label;
-    } else {
-      saveStatusBadge.textContent = label;
+      saveStatusText.textContent = fullLabel;
     }
+    saveStatusBadge.setAttribute('title', fullLabel);
+    saveStatusBadge.setAttribute('aria-label', fullLabel);
 
     saveStatusBadge.classList.remove(
       'badge-neutral',
@@ -97,21 +104,27 @@
     );
     saveStatusBadge.classList.add(variantClass || 'badge-neutral');
 
-    const isSaving = variantClass === 'badge-warning';
-    if (isSaving) {
+    const isLoadingOrSaving = variantClass === 'badge-warning' || label === 'Loading…';
+    if (isLoadingOrSaving) {
       saveStatusBadge.classList.add('is-saving');
     }
 
     if (saveStatusIcon) {
       if (variantClass === 'badge-success') {
-        saveStatusIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
-      } else if (isSaving) {
-        saveStatusIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>';
-      } else if (variantClass === 'badge-danger') {
+        // Cloud with checkmark
         saveStatusIcon.innerHTML =
-          '<circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>';
+          '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>' +
+          '<polyline points="9.5 14.5 11.5 16.5 15.5 12"></polyline>';
+      } else if (variantClass === 'badge-danger') {
+        // Cloud with alert/error mark
+        saveStatusIcon.innerHTML =
+          '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>' +
+          '<line x1="12" y1="11.5" x2="12" y2="14.5"></line>' +
+          '<line x1="12" y1="17" x2="12.01" y2="17"></line>';
       } else {
-        saveStatusIcon.innerHTML = '<circle cx="12" cy="12" r="9"></circle>';
+        // Cloud icon (paired with spinning loader while saving/loading)
+        saveStatusIcon.innerHTML =
+          '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>';
       }
     }
   }

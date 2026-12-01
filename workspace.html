@@ -43,11 +43,14 @@
       >
       <span id="doc-title-readonly" class="doc-title-readonly hidden">Untitled Document</span>
 
-      <span id="save-status-badge" class="badge badge-neutral save-status-badge" aria-live="polite" title="Save status">
-        <svg id="save-status-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle>
+      <span id="save-status-badge" class="badge badge-neutral save-status-badge" aria-live="polite" title="Loading document…" aria-label="Loading document">
+        <svg id="save-status-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
         </svg>
-        <span id="save-status-text">Loading…</span>
+        <svg class="save-status-spinner" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+        </svg>
+        <span id="save-status-text" class="sr-only">Loading…</span>
       </span>
 
       <span id="owner-locked-badge" class="badge badge-warning hidden" title="Document editing is locked for collaborators">
