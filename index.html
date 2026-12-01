@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PairDocs — Collaborative Markdown Workspace</title>
+  <meta name="description" content="A minimalist editorial workspace for writing, editing, and collaborating on Markdown documents.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header-inner">
+      <a href="index.html" class="brand-logo" aria-label="PairDocs home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </span>
+        <span>PairDocs</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="privacy.html" class="nav-link">Privacy</a>
+        <a href="workspace.html" class="btn btn-secondary btn-sm">Open Workspace</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="hero-section">
+    <div class="container">
+      <div class="hero-inner">
+        <span class="badge badge-neutral">
+          <span class="badge-dot" aria-hidden="true"></span>
+          Minimalist Markdown Collaboration
+        </span>
+
+        <h1 class="hero-title">Write Markdown together, without the noise.</h1>
+
+        <p class="hero-subtitle">
+          PairDocs is a calm, distraction-free workspace for drafting and sharing
+          <code>.md</code> documents in real time. Clean typography, plain text files,
+          and focused collaboration.
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" id="google-signin-btn" class="btn btn-google">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"></path>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"></path>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+          <p class="hero-note">
+            Sign in with Google to access your documents. Read our
+            <a href="privacy.html" style="text-decoration: underline;">Privacy Policy</a>.
+          </p>
+        </div>
+
+        <div class="hero-preview-card" aria-label="Example Markdown document preview">
+          <div class="hero-preview-bar">
+            <span class="font-mono">architecture-notes.md</span>
+            <span class="badge badge-success">Synced</span>
+          </div>
+          <pre class="hero-preview-code"><code># Q4 Editorial Spec
+
+Write in pure Markdown with zero formatting lock-in.
+
+- Crisp white surfaces and `#e5e7eb` hairline borders
+- Monospace drafting pane paired with inline discussion
+- Instant `.md` storage backed by Supabase</code></pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <span>&copy; 2026 PairDocs. Plain-text Markdown workspace.</span>
+      <div class="flex items-center gap-4">
+        <a href="privacy.html" class="nav-link">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

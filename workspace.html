@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workspace — PairDocs</title>
+  <meta name="description" content="PairDocs collaborative Markdown editor workspace.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="workspace-body">
+  <header class="workspace-header">
+    <div class="flex items-center gap-3">
+      <button type="button" id="toggle-sidebar-btn" class="btn btn-ghost btn-icon show-mobile" aria-label="Toggle documents sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <a href="index.html" class="brand-logo" aria-label="PairDocs home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </span>
+        <span>PairDocs</span>
+      </a>
+
+      <span id="save-status-badge" class="badge badge-neutral">Ready</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" id="open-share-modal-btn" class="btn btn-secondary btn-sm">Share</button>
+      <button type="button" id="toggle-chat-btn" class="btn btn-ghost btn-sm">Chat</button>
+      <button type="button" id="signout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+    </div>
+  </header>
+
+  <div class="workspace-shell">
+    <aside id="workspace-sidebar" class="workspace-sidebar" aria-label="Documents">
+      <div class="workspace-sidebar-header">
+        <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Documents</span>
+        <button type="button" id="new-doc-btn" class="btn btn-secondary btn-sm">+ New .md</button>
+      </div>
+      <ul id="doc-list" class="doc-list">
+        <li>
+          <button type="button" class="doc-list-item is-active">
+            <span class="font-mono truncate">untitled.md</span>
+          </button>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="workspace-editor-pane">
+      <div class="editor-toolbar">
+        <input
+          type="text"
+          id="doc-title-input"
+          class="doc-title-input font-mono"
+          value="untitled.md"
+          aria-label="Document filename"
+        >
+        <div class="flex items-center gap-2">
+          <span class="badge badge-accent hide-mobile">Markdown</span>
+        </div>
+      </div>
+
+      <textarea
+        id="markdown-editor"
+        class="markdown-editor"
+        spellcheck="true"
+        placeholder="# Start writing in Markdown..."
+        aria-label="Markdown document editor"
+      ></textarea>
+    </main>
+
+    <aside id="workspace-chat-pane" class="workspace-chat-pane" aria-label="Collaboration chat">
+      <div class="chat-header">
+        <span class="text-sm font-semibold">Discussion</span>
+        <span class="badge badge-neutral">Live</span>
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <p class="text-xs text-muted">Document notes and collaborator messages appear here.</p>
+      </div>
+      <form id="chat-form" class="chat-composer">
+        <input
+          type="text"
+          id="chat-input"
+          class="input"
+          placeholder="Write a message..."
+          aria-label="Chat message"
+        >
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Share / New Document Modal Overlay -->
+  <div id="share-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="share-modal-title" class="modal-title">Share Document</h2>
+        <button type="button" id="close-share-modal-btn" class="btn btn-ghost btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label for="share-email-input" class="form-label">Collaborator email</label>
+        <input type="email" id="share-email-input" class="input" placeholder="colleague@example.com">
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancel-share-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="confirm-share-btn" class="btn btn-primary btn-sm">Invite</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/workspace.js"></script>
+</body>
+</html>
