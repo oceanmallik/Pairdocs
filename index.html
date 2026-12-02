@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PairDocs | Collaborative Markdown Workspace</title>
-  <meta name="description" content="A calm, paper-like workspace for writing, editing, and sharing Markdown documents.">
+  <title>PairDocs — Collaborative Markdown &amp; MS Word (.docx) Editor</title>
+  <meta name="description" content="Write in clean Markdown, collaborate with live chat and admin edit locks, and export print-ready MS Word (.docx) and .md documents with custom A4/Letter layouts and Times New Roman.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PairDocs — Collaborative Markdown &amp; MS Word (.docx) Editor">
+  <meta property="og:description" content="Write in clean Markdown, collaborate with live chat and admin edit locks, and export print-ready MS Word (.docx) and .md documents with custom A4/Letter layouts and Times New Roman.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script>
     (function () {
@@ -62,21 +65,20 @@
   <main id="hero-section" class="hero-section">
     <div class="container">
       <div class="hero-inner">
-        <span class="badge badge-neutral">
-          <span class="badge-dot" aria-hidden="true"></span>
-          Word-Style Markdown Workspace
-        </span>
+        <div class="dual-format-pill" aria-label="Supports Markdown and MS Word formats">
+          <span class="file-chip-md">Markdown (.md)</span>
+          <span aria-hidden="true">&#8644;</span>
+          <span class="file-chip-docx">MS Word (.docx)</span>
+        </div>
 
         <h1 class="hero-title">Write naturally on paper, save cleanly in Markdown.</h1>
 
         <p class="hero-subtitle">
-          PairDocs gives every writer a calm, Word-style page with
-          headings, tables, checklists, and live collaboration, stored in pure
-          <code>.md</code> files you always own.
+          Write effortlessly in Markdown, collaborate in real time, and export print-ready MS Word (.docx) or .md files in one click.
         </p>
 
         <div class="hero-actions">
-          <button type="button" id="google-signin-btn" class="btn btn-google">
+          <button type="button" id="google-signin-btn" class="btn btn-google-cta">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>
               <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>
@@ -85,30 +87,266 @@
             </svg>
             <span>Continue with Google</span>
           </button>
-          <p id="auth-error" class="form-feedback is-invalid hidden" role="alert"></p>
-          <p class="hero-note">
-            Sign in with Google to access your documents. Read our
-            <a href="privacy.html" style="text-decoration: underline;">Privacy Policy</a>.
-          </p>
-        </div>
 
-        <div class="hero-preview-card" aria-label="Sample document page">
-          <div class="hero-preview-bar">
-            <span class="font-mono">editorial-notes.md</span>
-            <span class="badge badge-success">All changes saved</span>
+          <div class="format-bridge-pill" aria-label="Converts notes.md to report.docx, MS Word Ready">
+            <span class="format-bridge-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>notes.md</span>
+            </span>
+            <span aria-hidden="true">&#8644;</span>
+            <span class="format-bridge-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M8.5 13.5l1.2 4 1.5-2.8 1.5 2.8 1.2-4"></path>
+              </svg>
+              <span>report.docx</span>
+            </span>
+            <span aria-hidden="true">&middot;</span>
+            <span class="font-semibold" style="color: var(--accent);">MS Word Ready</span>
           </div>
-          <div class="hero-preview-body">
-            <h2 style="margin-top: 0; font-family: var(--font-sans); color: var(--h-primary);">Q4 Editorial Spec</h2>
-            <p style="margin-bottom: 0.75rem;">
-              Format directly on the page with familiar shortcuts like <kbd>Ctrl+B</kbd> or type
-              <code>## </code> for headings, stored transparently as portable Markdown.
-            </p>
-            <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">
-              ✓ Real-time collaborator chat &nbsp;·&nbsp; ✓ Custom right-click tools &nbsp;·&nbsp; ✓ One-click <code>.md</code> export
-            </p>
-          </div>
+
+          <p id="auth-error" class="form-feedback is-invalid hidden" role="alert"></p>
         </div>
       </div>
+
+      <!-- Interactive App Window Showcase -->
+      <section class="showcase-window" aria-label="Interactive PairDocs workspace preview">
+        <div class="showcase-chrome">
+          <div class="showcase-dots" aria-hidden="true">
+            <span class="showcase-dot is-red"></span>
+            <span class="showcase-dot is-amber"></span>
+            <span class="showcase-dot is-green"></span>
+          </div>
+          <span class="showcase-url">pairdocs.devs.surf/workspace</span>
+          <span class="badge badge-success">Saved</span>
+        </div>
+
+        <div class="showcase-workspace-bar">
+          <div class="showcase-file-meta">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span class="font-mono">capstone-report.md</span>
+          </div>
+
+          <div class="showcase-collab-strip">
+            <button type="button" id="showcase-public-toggle" class="badge badge-accent" data-state="public" style="cursor: pointer;" title="Click to preview Public/Private pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span id="showcase-public-label">Public</span>
+            </button>
+
+            <div class="mini-avatar-group" aria-label="Active collaborators">
+              <span class="mini-avatar-pill">
+                <span class="mini-avatar-circle">O</span>
+                <span>@oceanmallik</span>
+              </span>
+              <span class="mini-avatar-pill">
+                <span class="mini-avatar-circle">A</span>
+                <span>@anika</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="Workspace feature tabs">
+          <button type="button" class="showcase-tab-btn is-active" role="tab" aria-selected="true" aria-controls="showcase-panel-1" data-showcase-tab="1">
+            Live Markdown &amp; Postimages
+          </button>
+          <button type="button" class="showcase-tab-btn" role="tab" aria-selected="false" aria-controls="showcase-panel-2" data-showcase-tab="2">
+            Admin Lock &amp; Side Chat
+          </button>
+          <button type="button" class="showcase-tab-btn" role="tab" aria-selected="false" aria-controls="showcase-panel-3" data-showcase-tab="3">
+            Custom Word (.docx) Export
+          </button>
+        </div>
+
+        <!-- Tab 1: Live Markdown & Postimages -->
+        <div id="showcase-panel-1" class="showcase-panel is-active" role="tabpanel">
+          <div class="showcase-split">
+            <div class="showcase-pane-code" aria-label="Raw Markdown example">
+              <div><span class="tok-h">## System Design</span></div>
+              <div>Real-time editing backed by **Supabase** with zero lock-in.</div>
+              <br>
+              <div><span class="tok-l">![diagram](https://i.postimg.cc/system-flow.png)</span></div>
+              <br>
+              <div><span class="tok-c">&lt;!-- pagebreak --&gt;</span></div>
+              <br>
+              <div><span class="tok-h">## Next Steps</span></div>
+              <div>- [x] Finalize architecture notes</div>
+            </div>
+
+            <div class="showcase-pane-preview" aria-label="Rendered document preview">
+              <h3 style="margin: 0 0 0.4rem; font-family: var(--font-sans); color: var(--h-secondary);">System Design</h3>
+              <p style="margin: 0 0 0.75rem;">Real-time editing backed by <strong>Supabase</strong> with zero lock-in.</p>
+
+              <div class="showcase-image-card">
+                <svg width="100%" height="58" viewBox="0 0 320 58" fill="none" aria-hidden="true">
+                  <rect x="6" y="10" width="76" height="38" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"></rect>
+                  <text x="44" y="33" text-anchor="middle" fill="var(--text)" font-family="Inter, sans-serif" font-size="10" font-weight="600">Editor</text>
+                  <line x1="82" y1="29" x2="122" y2="29" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="3 3"></line>
+                  <rect x="122" y="10" width="76" height="38" rx="6" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"></rect>
+                  <text x="160" y="33" text-anchor="middle" fill="var(--text)" font-family="Inter, sans-serif" font-size="10" font-weight="600">Markdown</text>
+                  <line x1="198" y1="29" x2="238" y2="29" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="3 3"></line>
+                  <rect x="238" y="10" width="76" height="38" rx="6" fill="var(--callout-bg)" stroke="var(--callout-border)" stroke-width="1.5"></rect>
+                  <text x="276" y="33" text-anchor="middle" fill="var(--callout-text)" font-family="Inter, sans-serif" font-size="10" font-weight="600">.docx / .md</text>
+                </svg>
+                <div class="showcase-image-caption">diagram (embedded via Postimages)</div>
+              </div>
+
+              <div class="preview-page-break" style="margin: 1rem 0;"><span>Page Break</span></div>
+              <h3 style="margin: 0 0 0.3rem; font-family: var(--font-sans); color: var(--h-secondary);">Next Steps</h3>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">&#9745; Finalize architecture notes</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Admin Lock & Side Chat -->
+        <div id="showcase-panel-2" class="showcase-panel" role="tabpanel">
+          <div class="showcase-lock-layout">
+            <div class="showcase-lock-editor">
+              <div class="showcase-lock-banner">
+                Editing locked by admin (Read-only for collaborators)
+              </div>
+              <div class="showcase-lock-body">
+                <h3 style="margin: 0 0 0.5rem; font-family: var(--font-sans); color: var(--h-primary);">Final Submission Draft</h3>
+                <p style="margin: 0 0 0.75rem;">
+                  Once the owner toggles Lock Editing, collaborators can still review every section and
+                  discuss revisions in real time without accidental edits.
+                </p>
+                <span class="badge badge-warning">Read-only mode active</span>
+              </div>
+            </div>
+
+            <div class="showcase-chat-thread" aria-label="Live collaboration chat preview">
+              <div class="flex flex-col gap-2">
+                <div class="chat-message is-admin">
+                  <div class="mini-avatar-circle">O</div>
+                  <div class="chat-message-body">
+                    <div class="chat-message-meta">
+                      <span class="chat-message-author font-mono">@oceanmallik</span>
+                      <span class="badge badge-accent">Admin</span>
+                    </div>
+                    <p class="chat-message-text">Locked the draft before final export. Drop any last feedback here.</p>
+                  </div>
+                </div>
+                <div class="chat-message">
+                  <div class="mini-avatar-circle">A</div>
+                  <div class="chat-message-body">
+                    <div class="chat-message-meta">
+                      <span class="chat-message-author font-mono">@anika</span>
+                    </div>
+                    <p class="chat-message-text">Section 2 diagram looks crisp! Ready for Word export.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-muted pt-4 border-t">
+                <span>Live discussion stays open</span>
+                <span class="badge badge-success">Connected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Custom Word (.docx) Export -->
+        <div id="showcase-panel-3" class="showcase-panel" role="tabpanel">
+          <div class="showcase-export-grid">
+            <div class="showcase-export-card">
+              <div class="flex items-center justify-between mb-2">
+                <strong style="font-size: 0.9rem;">Page &amp; Typography Setup</strong>
+                <span class="badge badge-accent">.docx</span>
+              </div>
+              <div class="showcase-spec-row">
+                <span class="text-muted">Paper Size</span>
+                <span class="font-mono font-semibold">A4 (8.27" x 11.69")</span>
+              </div>
+              <div class="showcase-spec-row">
+                <span class="text-muted">Margins</span>
+                <span class="font-mono font-semibold">Normal (1.0" all sides)</span>
+              </div>
+              <div class="showcase-spec-row">
+                <span class="text-muted">Font Family</span>
+                <span class="font-semibold">Times New Roman</span>
+              </div>
+              <div class="showcase-spec-row">
+                <span class="text-muted">Page Breaks</span>
+                <span class="badge badge-success">Native Word Breaks</span>
+              </div>
+            </div>
+
+            <div class="showcase-export-card" style="text-align: center; background-color: var(--page);">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 0.65rem;" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M8 13l1.5 5 2-3.5 2 3.5 1.5-5"></path>
+              </svg>
+              <div class="font-mono text-sm font-semibold mb-2">capstone-report.docx</div>
+              <p class="text-xs text-muted mb-4" style="margin-top: 0;">
+                Formatted for Microsoft Word, WPS Office, and LibreOffice Writer.
+              </p>
+              <span class="btn btn-primary btn-sm" style="pointer-events: none;">Download .docx</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Visual 3-Card Bento Grid -->
+      <section class="bento-grid" aria-label="Key capabilities">
+        <article class="bento-card">
+          <div class="bento-visual" aria-hidden="true">
+            <div class="flex items-center justify-between gap-2">
+              <span class="badge badge-neutral font-mono">Postimages URL</span>
+              <span class="text-muted text-xs">&rarr;</span>
+              <span class="badge badge-accent font-mono">![img](...)</span>
+            </div>
+            <div class="text-xs text-muted font-mono">0 MB binary uploads stored</div>
+          </div>
+          <div>
+            <h2 class="bento-title">Zero-Bloat Images</h2>
+            <p class="bento-desc">Paste or drop images via Postimages links to keep documents fast and portable.</p>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-visual">
+            <div class="flex items-center justify-between gap-2">
+              <span id="bento-readonly-state" class="text-xs font-semibold">Clean Public Article</span>
+              <label class="switch-control" style="padding: 0.2rem 0.45rem;" title="Toggle preview mode">
+                <input type="checkbox" id="bento-readonly-toggle" class="switch-input" checked aria-label="Toggle Clean Public Article preview">
+              </label>
+            </div>
+            <div class="text-xs text-muted">One switch hides toolbars for distraction-free reading.</div>
+          </div>
+          <div>
+            <h2 class="bento-title">Public Read-Only Toggle</h2>
+            <p class="bento-desc">Share private drafts with collaborators or publish a clean reading link anytime.</p>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-visual" aria-hidden="true">
+            <div class="flex items-center justify-between gap-2">
+              <span class="file-chip-docx">Word .docx</span>
+              <span class="file-chip-md">.md</span>
+            </div>
+            <div class="text-xs font-semibold" style="color: var(--text);">
+              A4 &middot; Times New Roman &middot; Page Breaks
+            </div>
+          </div>
+          <div>
+            <h2 class="bento-title">Instant MS Word (.docx) &amp; .md</h2>
+            <p class="bento-desc">Export with custom margins, paper sizes, formal fonts, and real Word page breaks.</p>
+          </div>
+        </article>
+      </section>
     </div>
   </main>
 
@@ -245,6 +483,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/landing.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
