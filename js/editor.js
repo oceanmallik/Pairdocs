@@ -1466,6 +1466,13 @@
     A5: 'A5'
   };
 
+  const DOCX_PAPER_WIDTHS_IN = {
+    A4: { portrait: 8.27, landscape: 11.69 },
+    letter: { portrait: 8.5, landscape: 11.0 },
+    legal: { portrait: 8.5, landscape: 14.0 },
+    A5: { portrait: 5.83, landscape: 8.27 }
+  };
+
   const DOCX_FONT_FAMILIES = {
     default: {
       css: "Calibri, 'Segoe UI', Arial, sans-serif",
@@ -1527,7 +1534,100 @@
     return Math.round(inches * 1440);
   }
 
-  function handleExportDocxSubmit(event) {
+  function loadImageDimensions(src, useAnonymousCors) {
+    return new Promise(function (resolve) {
+      if (!src) {
+        resolve(null);
+        return;
+      }
+
+      const probe = new Image();
+      let settled = false;
+      const timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve(null);
+      }, 5000);
+
+      if (useAnonymousCors) {
+        probe.crossOrigin = 'anonymous';
+      }
+
+      probe.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({
+          width: probe.naturalWidth || 0,
+          height: probe.naturalHeight || 0
+        });
+      };
+
+      probe.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(null);
+      };
+
+      probe.src = src;
+    });
+  }
+
+  async function resolveImageSize(src) {
+    const firstTry = await loadImageDimensions(src, true);
+    if (firstTry && firstTry.width > 0) return firstTry;
+    // Retry without crossOrigin for hosts that serve images without CORS headers
+    return loadImageDimensions(src, false);
+  }
+
+  async function constrainDocxImages(sanitizedHtml, maxWidthPx) {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = sanitizedHtml;
+
+    const images = Array.from(tempDiv.querySelectorAll('img'));
+    if (images.length === 0) {
+      return tempDiv.innerHTML;
+    }
+
+    await Promise.all(
+      images.map(async function (img) {
+        const src = img.getAttribute('src') || '';
+        const dims = await resolveImageSize(src);
+        const natW = dims && dims.width ? dims.width : 0;
+        const natH = dims && dims.height ? dims.height : 0;
+
+        const targetWidth = natW > 0 ? Math.min(natW, maxWidthPx) : maxWidthPx;
+        img.setAttribute('width', String(targetWidth));
+
+        if (natW > 0 && natH > 0) {
+          const targetHeight = Math.round(targetWidth * (natH / natW));
+          img.setAttribute('height', String(targetHeight));
+        } else {
+          img.removeAttribute('height');
+        }
+
+        const parent = img.parentElement;
+        if (parent === tempDiv) {
+          const wrapper = document.createElement('p');
+          wrapper.setAttribute('style', 'margin: 10pt 0; text-align: center;');
+          parent.insertBefore(wrapper, img);
+          wrapper.appendChild(img);
+        } else if (
+          parent &&
+          parent.tagName.toLowerCase() === 'p' &&
+          parent.children.length === 1 &&
+          !parent.textContent.trim()
+        ) {
+          parent.setAttribute('style', 'margin: 10pt 0; text-align: center;');
+        }
+      })
+    );
+
+    return tempDiv.innerHTML;
+  }
+
+  async function handleExportDocxSubmit(event) {
     event.preventDefault();
 
     const {
@@ -1542,6 +1642,8 @@
       docxIncludeTitle,
       docxExportError
     } = getElements();
+
+    const downloadBtn = document.getElementById('download-docx-btn');
 
     if (!window.htmlDocx || typeof window.htmlDocx.asBlob !== 'function') {
       if (typeof window.showToast === 'function') {
@@ -1579,6 +1681,11 @@
     const orientation = orientationInput ? orientationInput.value : 'portrait';
     const includeTitle = docxIncludeTitle ? docxIncludeTitle.checked : false;
 
+    const paperWidthTable = DOCX_PAPER_WIDTHS_IN[paperSize] || DOCX_PAPER_WIDTHS_IN.A4;
+    const paperWidthIn = paperWidthTable[orientation] || paperWidthTable.portrait;
+    const printableWidthInches = Math.max(1, paperWidthIn - leftIn - rightIn);
+    const maxWidthPx = Math.floor(printableWidthInches * 96);
+
     const marginsTwips = {
       top: inchesToTwips(topIn),
       right: inchesToTwips(rightIn),
@@ -1592,45 +1699,52 @@
       'Untitled Document';
     const filename = `${sanitizeFilename(docTitle)}.docx`;
     const mdContent = getMarkdown();
-    const renderedBodyHtml = renderSanitizedHtmlForDocx(mdContent);
+    const sanitizedHtml = renderSanitizedHtmlForDocx(mdContent);
     const titleHeadingHtml = includeTitle ? `<h1>${escapeHtml(docTitle)}</h1>` : '';
 
-    const fullHtmlString = [
-      '<!DOCTYPE html>',
-      '<html>',
-      '<head>',
-      '<meta charset="utf-8">',
-      '<style>',
-      `@page { size: ${paperSize} ${orientation}; margin: ${topIn}in ${rightIn}in ${bottomIn}in ${leftIn}in; }`,
-      `body, p, h1, h2, h3, h4, li, td, th, blockquote { font-family: ${fontConfig.css}; }`,
-      'body { font-size: 12pt; line-height: 1.5; color: #111111; }',
-      'h1 { font-size: 20pt; margin-top: 16pt; margin-bottom: 8pt; font-weight: bold; color: #111111; border-bottom: 1pt solid #d1d5db; padding-bottom: 4pt; }',
-      'h2 { font-size: 15pt; margin-top: 14pt; margin-bottom: 6pt; font-weight: bold; color: #111111; }',
-      'h3 { font-size: 13pt; margin-top: 12pt; margin-bottom: 4pt; font-weight: bold; color: #111111; }',
-      'h4 { font-size: 12pt; margin-top: 10pt; margin-bottom: 4pt; font-weight: bold; color: #111111; }',
-      'p { margin-top: 0; margin-bottom: 10pt; line-height: 1.5; }',
-      'a { color: #2563eb; text-decoration: underline; }',
-      'ul, ol { margin-top: 0; margin-bottom: 10pt; padding-left: 20pt; }',
-      'li { margin-bottom: 4pt; line-height: 1.45; }',
-      'table { border-collapse: collapse; width: 100%; margin-top: 10pt; margin-bottom: 12pt; }',
-      'th, td { border: 1px solid #333333; padding: 6pt 8pt; text-align: left; vertical-align: top; }',
-      'th { background-color: #f1f5f9; font-weight: bold; }',
-      'pre, code { font-family: Consolas, "Courier New", monospace; background-color: #f3f4f6; padding: 6pt; }',
-      'pre { border: 1pt solid #e5e7eb; font-size: 9.5pt; white-space: pre-wrap; margin-top: 8pt; margin-bottom: 10pt; }',
-      'code { font-size: 9.5pt; padding: 1pt 3pt; }',
-      'blockquote { border-left: 3pt solid #9ca3af; padding: 4pt 0 4pt 10pt; margin: 8pt 0 10pt 4pt; color: #4b5563; background-color: #f9fafb; }',
-      'img { max-width: 100%; height: auto; }',
-      'hr { border: 0; border-top: 1pt solid #d1d5db; margin: 12pt 0; }',
-      '</style>',
-      '</head>',
-      '<body>',
-      titleHeadingHtml,
-      renderedBodyHtml,
-      '</body>',
-      '</html>'
-    ].join('\n');
+    if (downloadBtn) {
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = 'Preparing…';
+    }
 
     try {
+      const constrainedBodyHtml = await constrainDocxImages(sanitizedHtml, maxWidthPx);
+
+      const fullHtmlString = [
+        '<!DOCTYPE html>',
+        '<html>',
+        '<head>',
+        '<meta charset="utf-8">',
+        '<style>',
+        `@page { size: ${paperSize} ${orientation}; margin: ${topIn}in ${rightIn}in ${bottomIn}in ${leftIn}in; }`,
+        `body, p, h1, h2, h3, h4, li, td, th, blockquote { font-family: ${fontConfig.css}; }`,
+        'body { font-size: 12pt; line-height: 1.5; color: #111111; }',
+        'h1 { font-size: 20pt; margin-top: 16pt; margin-bottom: 8pt; font-weight: bold; color: #111111; border-bottom: 1pt solid #d1d5db; padding-bottom: 4pt; }',
+        'h2 { font-size: 15pt; margin-top: 14pt; margin-bottom: 6pt; font-weight: bold; color: #111111; }',
+        'h3 { font-size: 13pt; margin-top: 12pt; margin-bottom: 4pt; font-weight: bold; color: #111111; }',
+        'h4 { font-size: 12pt; margin-top: 10pt; margin-bottom: 4pt; font-weight: bold; color: #111111; }',
+        'p { margin-top: 0; margin-bottom: 10pt; line-height: 1.5; }',
+        'a { color: #2563eb; text-decoration: underline; }',
+        'ul, ol { margin-top: 0; margin-bottom: 10pt; padding-left: 20pt; }',
+        'li { margin-bottom: 4pt; line-height: 1.45; }',
+        'table { border-collapse: collapse; width: 100%; margin-top: 10pt; margin-bottom: 12pt; }',
+        'th, td { border: 1px solid #333333; padding: 6pt 8pt; text-align: left; vertical-align: top; }',
+        'th { background-color: #f1f5f9; font-weight: bold; }',
+        'pre, code { font-family: Consolas, "Courier New", monospace; background-color: #f3f4f6; padding: 6pt; }',
+        'pre { border: 1pt solid #e5e7eb; font-size: 9.5pt; white-space: pre-wrap; margin-top: 8pt; margin-bottom: 10pt; }',
+        'code { font-size: 9.5pt; padding: 1pt 3pt; }',
+        'blockquote { border-left: 3pt solid #9ca3af; padding: 4pt 0 4pt 10pt; margin: 8pt 0 10pt 4pt; color: #4b5563; background-color: #f9fafb; }',
+        'img { max-width: 100%; height: auto; }',
+        'hr { border: 0; border-top: 1pt solid #d1d5db; margin: 12pt 0; }',
+        '</style>',
+        '</head>',
+        '<body>',
+        titleHeadingHtml,
+        constrainedBodyHtml,
+        '</body>',
+        '</html>'
+      ].join('\n');
+
       const docxBlob = window.htmlDocx.asBlob(fullHtmlString, {
         orientation: orientation,
         margins: marginsTwips
@@ -1652,6 +1766,11 @@
     } catch (err) {
       if (typeof window.showToast === 'function') {
         window.showToast((err && err.message) || 'Failed to export .docx file.', 'error');
+      }
+    } finally {
+      if (downloadBtn) {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = 'Download .docx';
       }
     }
   }
