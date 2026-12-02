@@ -5,10 +5,12 @@
   let currentUser = null;
   let loadSeq = 0;
   let pendingDeleteDoc = null;
+  let isCreatingDoc = false;
 
   function getElements() {
     return {
       newDocBtn: document.getElementById('new-doc-btn'),
+      starterNewDocBtn: document.getElementById('starter-new-doc-card'),
       dashboardError: document.getElementById('dashboard-error'),
       myDocsGrid: document.getElementById('my-docs-grid'),
       myDocsCount: document.getElementById('my-docs-count'),
@@ -53,30 +55,92 @@
     });
   }
 
-  function createTrashIcon() {
+  function createSvgIcon(width, height, strokeWidth, shapes) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '15');
-    svg.setAttribute('height', '15');
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-width', String(strokeWidth));
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
 
-    const paths = [
-      'M3 6h18',
-      'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
-      'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'
-    ];
-    paths.forEach(function (d) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', d);
-      svg.appendChild(path);
+    shapes.forEach(function (spec) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', spec.tag);
+      Object.keys(spec.attrs).forEach(function (key) {
+        el.setAttribute(key, spec.attrs[key]);
+      });
+      svg.appendChild(el);
     });
 
     return svg;
+  }
+
+  function createTrashIcon() {
+    return createSvgIcon(15, 15, 2, [
+      { tag: 'path', attrs: { d: 'M3 6h18' } },
+      { tag: 'path', attrs: { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' } },
+      { tag: 'path', attrs: { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' } }
+    ]);
+  }
+
+  function createLockIcon() {
+    return createSvgIcon(11, 11, 2.2, [
+      { tag: 'rect', attrs: { x: '3', y: '11', width: '18', height: '11', rx: '2', ry: '2' } },
+      { tag: 'path', attrs: { d: 'M7 11V7a5 5 0 0 1 10 0v4' } }
+    ]);
+  }
+
+  function createStarterPageIcon() {
+    return createSvgIcon(24, 24, 1.8, [
+      { tag: 'path', attrs: { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' } },
+      { tag: 'polyline', attrs: { points: '14 2 14 8 20 8' } },
+      { tag: 'line', attrs: { x1: '12', y1: '12', x2: '12', y2: '18' } },
+      { tag: 'line', attrs: { x1: '9', y1: '15', x2: '15', y2: '15' } }
+    ]);
+  }
+
+  function toMarkdownFilename(rawTitle) {
+    const cleaned = (rawTitle || 'Untitled Document')
+      .trim()
+      .replace(/\.(md|docx)$/i, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return `${cleaned || 'untitled-document'}.md`;
+  }
+
+  function extractDocumentExcerpt(rawContent) {
+    if (!rawContent || typeof rawContent !== 'string') return '';
+
+    const normalized = rawContent
+      .replace(/\r\n?/g, '\n')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/^```[^\n]*$/gm, '')
+      .replace(/^~~~[^\n]*$/gm, '')
+      .replace(/^\s*([-*_])\s*(\1\s*){2,}$/gm, '')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>]+>/g, '');
+
+    const lines = normalized
+      .split('\n')
+      .map(function (line) {
+        return line
+          .replace(/^\s{0,3}#{1,6}\s+/, '')
+          .replace(/^\s{0,3}(?:>\s?)+/, '')
+          .replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s*)?/, '')
+          .replace(/(\*\*|__|~~|`)/g, '')
+          .replace(/(^|\s)[*_](?=\S)/g, '$1')
+          .replace(/(\S)[*_](?=[\s.,;:!?)]|$)/g, '$1')
+          .trim();
+      })
+      .filter(Boolean)
+      .slice(0, 8);
+
+    return lines.join('\n').trim();
   }
 
   function openDeleteModal(doc) {
@@ -107,29 +171,66 @@
     }
   }
 
+  function buildStarterCard() {
+    const starter = document.createElement('button');
+    starter.type = 'button';
+    starter.id = 'starter-new-doc-card';
+    starter.className = 'doc-card doc-card-starter';
+    starter.setAttribute('aria-label', 'Create a new blank Markdown document');
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'doc-starter-page-icon';
+    iconWrap.setAttribute('aria-hidden', 'true');
+    iconWrap.appendChild(createStarterPageIcon());
+
+    const label = document.createElement('span');
+    label.className = 'doc-starter-title';
+    label.textContent = 'New Document';
+
+    const sub = document.createElement('span');
+    sub.className = 'doc-starter-sub';
+    sub.textContent = 'Start a blank Markdown page';
+
+    starter.appendChild(iconWrap);
+    starter.appendChild(label);
+    starter.appendChild(sub);
+    starter.addEventListener('click', handleCreateNewDoc);
+    return starter;
+  }
+
   function buildDocumentCard(doc, isOwned) {
     const docUrl = `workspace.html?id=${encodeURIComponent(doc.id)}`;
+    const titleText = doc.title || 'Untitled Document';
     const card = document.createElement('article');
     card.className = 'doc-card';
-    card.style.cursor = 'pointer';
 
-    const inner = document.createElement('div');
-    inner.className = 'doc-card-link';
+    const previewZone = document.createElement('div');
+    previewZone.className = 'doc-card-preview';
 
-    const top = document.createElement('div');
-    top.className = 'doc-card-top';
+    const excerptEl = document.createElement('p');
+    const excerptText = extractDocumentExcerpt(doc.content);
+    excerptEl.className = excerptText ? 'doc-card-excerpt' : 'doc-card-excerpt is-empty';
+    excerptEl.textContent = excerptText || 'Empty document...';
+    previewZone.appendChild(excerptEl);
+
+    const footer = document.createElement('div');
+    footer.className = 'doc-card-footer';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'doc-card-title-row';
 
     const titleLink = document.createElement('a');
     titleLink.href = docUrl;
     titleLink.className = 'doc-card-title';
-    titleLink.textContent = doc.title || 'Untitled Document';
-    top.appendChild(titleLink);
+    titleLink.textContent = titleText;
+    titleLink.title = titleText;
+    titleRow.appendChild(titleLink);
 
     if (isOwned) {
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'btn btn-ghost btn-icon doc-delete-btn';
-      deleteBtn.setAttribute('aria-label', `Delete ${doc.title || 'Untitled Document'}`);
+      deleteBtn.setAttribute('aria-label', `Delete ${titleText}`);
       deleteBtn.title = 'Delete document';
       deleteBtn.appendChild(createTrashIcon());
       deleteBtn.addEventListener('click', function (event) {
@@ -137,11 +238,15 @@
         event.stopPropagation();
         openDeleteModal(doc);
       });
-      top.appendChild(deleteBtn);
+      titleRow.appendChild(deleteBtn);
     }
 
-    const footer = document.createElement('div');
-    footer.className = 'doc-card-footer';
+    const fileTag = document.createElement('div');
+    fileTag.className = 'doc-card-filename';
+    fileTag.textContent = toMarkdownFilename(titleText);
+
+    const bottomRow = document.createElement('div');
+    bottomRow.className = 'doc-card-bottom';
 
     const meta = document.createElement('div');
     meta.className = 'doc-card-meta';
@@ -151,21 +256,35 @@
     visibilityBadge.textContent = doc.is_public ? 'Public' : 'Private';
     meta.appendChild(visibilityBadge);
 
+    if (doc.doc_locked) {
+      const lockBadge = document.createElement('span');
+      lockBadge.className = 'badge badge-warning';
+      lockBadge.title = 'Editing locked by owner';
+      lockBadge.appendChild(createLockIcon());
+      const lockText = document.createElement('span');
+      lockText.textContent = 'Locked';
+      lockBadge.appendChild(lockText);
+      meta.appendChild(lockBadge);
+    }
+
     const timestamp = document.createElement('time');
     const rawDate = doc.updated_at || doc.created_at;
-    timestamp.className = 'text-xs text-muted';
+    timestamp.className = 'doc-card-time';
     if (rawDate) {
       timestamp.dateTime = rawDate;
       timestamp.title = new Date(rawDate).toLocaleString();
     }
     timestamp.textContent = `Updated ${formatTimestamp(rawDate)}`;
 
-    footer.appendChild(meta);
-    footer.appendChild(timestamp);
+    bottomRow.appendChild(meta);
+    bottomRow.appendChild(timestamp);
 
-    inner.appendChild(top);
-    inner.appendChild(footer);
-    card.appendChild(inner);
+    footer.appendChild(titleRow);
+    footer.appendChild(fileTag);
+    footer.appendChild(bottomRow);
+
+    card.appendChild(previewZone);
+    card.appendChild(footer);
 
     card.addEventListener('click', function (event) {
       if (event.target.closest('button')) return;
@@ -188,7 +307,11 @@
       countEl.textContent = String(docs.length);
     }
 
-    if (docs.length === 0) {
+    if (options.showStarterCard) {
+      gridEl.appendChild(buildStarterCard());
+    }
+
+    if (docs.length === 0 && !options.showStarterCard) {
       const empty = document.createElement('div');
       empty.className = 'doc-empty-state';
       empty.textContent = options.emptyMessage;
@@ -213,12 +336,14 @@
     const [ownedResult, sharedResult] = await Promise.all([
       client
         .from('documents')
-        .select('id, owner_id, title, is_public, updated_at, created_at')
+        .select('id, owner_id, title, content, is_public, doc_locked, updated_at, created_at')
         .eq('owner_id', user.id)
         .order('updated_at', { ascending: false }),
       client
         .from('document_collaborators')
-        .select('document_id, documents (id, owner_id, title, is_public, updated_at, created_at)')
+        .select(
+          'document_id, documents (id, owner_id, title, content, is_public, doc_locked, updated_at, created_at)'
+        )
         .eq('user_id', user.id)
     ]);
 
@@ -247,25 +372,31 @@
 
     renderDocumentSection(myDocsGrid, myDocsCount, ownedDocs, {
       isOwned: true,
+      showStarterCard: true,
       emptyMessage: 'No Markdown documents yet. Click "+ New Markdown Doc" to create your first.'
     });
 
     renderDocumentSection(sharedDocsGrid, sharedDocsCount, sharedDocs, {
       isOwned: false,
+      showStarterCard: false,
       emptyMessage: 'No documents have been shared with you yet.'
     });
   }
 
   async function handleCreateNewDoc() {
     const client = window.supabaseClient;
-    if (!client || !currentUser) return;
+    if (!client || !currentUser || isCreatingDoc) return;
 
-    const { newDocBtn } = getElements();
+    const { newDocBtn, starterNewDocBtn } = getElements();
+    isCreatingDoc = true;
     showDashboardError('');
 
     if (newDocBtn) {
       newDocBtn.disabled = true;
       newDocBtn.textContent = 'Creating...';
+    }
+    if (starterNewDocBtn) {
+      starterNewDocBtn.disabled = true;
     }
 
     const { data, error } = await client
@@ -281,9 +412,13 @@
       .single();
 
     if (error || !data) {
+      isCreatingDoc = false;
       if (newDocBtn) {
         newDocBtn.disabled = false;
         newDocBtn.textContent = '+ New Markdown Doc';
+      }
+      if (starterNewDocBtn) {
+        starterNewDocBtn.disabled = false;
       }
       const msg = (error && error.message) || 'Could not create a new document.';
       showDashboardError(msg);
