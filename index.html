@@ -63,6 +63,31 @@
   </header>
 
   <main id="hero-section" class="hero-section">
+    <div class="hero-bg-watermarks" aria-hidden="true">
+      <!-- Left Watermark: Markdown (.md) -->
+      <svg class="watermark-svg watermark-md" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="24" width="200" height="192" rx="22" stroke="currentColor" stroke-width="5"></rect>
+        <path d="M54 152V88h24l24 30 24-30h24v64h-22v-36l-26 32-26-32v36H54Z" fill="currentColor"></path>
+        <path d="M174 88v46m0 0-16-16m16 16 16-16" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect x="132" y="16" width="84" height="32" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="4"></rect>
+        <text x="174" y="37" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="17" font-weight="700">.MD</text>
+      </svg>
+
+      <!-- Right Watermark: MS Word (.docx) -->
+      <svg class="watermark-svg watermark-docx" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M52 24h92l44 44v144a14 14 0 0 1-14 14H52a14 14 0 0 1-14-14V38a14 14 0 0 1 14-14Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"></path>
+        <path d="M144 24v44h44" stroke="currentColor" stroke-width="5" stroke-linejoin="round"></path>
+        <rect x="22" y="84" width="88" height="84" rx="14" fill="var(--bg)" stroke="currentColor" stroke-width="5"></rect>
+        <path d="M40 106l10 42 16-28 16 28 10-42" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        <line x1="124" y1="98" x2="168" y2="98" stroke="currentColor" stroke-width="6" stroke-linecap="round"></line>
+        <line x1="124" y1="124" x2="168" y2="124" stroke="currentColor" stroke-width="6" stroke-linecap="round"></line>
+        <line x1="124" y1="150" x2="156" y2="150" stroke="currentColor" stroke-width="6" stroke-linecap="round"></line>
+        <line x1="60" y1="190" x2="166" y2="190" stroke="currentColor" stroke-width="6" stroke-linecap="round"></line>
+        <rect x="112" y="16" width="98" height="32" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="4"></rect>
+        <text x="161" y="37" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700">.DOCX</text>
+      </svg>
+    </div>
+
     <div class="container">
       <div class="hero-inner">
         <div class="dual-format-pill" aria-label="Supports Markdown and MS Word formats">

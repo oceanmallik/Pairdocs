@@ -39,6 +39,7 @@
   --cta-bg: #1f1b16;
   --cta-hover: #332c24;
   --cta-text: #faf7f2;
+  --watermark-opacity: 0.05;
 
   /* Semantic Status Colors */
   --success: #1b7f56;
@@ -103,6 +104,7 @@
     --cta-bg: #f3e6cf;
     --cta-hover: #fff4df;
     --cta-text: #1d1a17;
+    --watermark-opacity: 0.065;
 
     --success: #5fb88d;
     --success-soft: #1f3329;
@@ -151,6 +153,7 @@
   --cta-bg: #f3e6cf;
   --cta-hover: #fff4df;
   --cta-text: #1d1a17;
+  --watermark-opacity: 0.065;
 
   --success: #5fb88d;
   --success-soft: #1f3329;
@@ -641,6 +644,7 @@ kbd,
 
 .hero-section {
   position: relative;
+  overflow: hidden;
   flex: 1 1 auto;
   padding: 3.75rem 0 4.5rem;
   background-image:
@@ -648,6 +652,72 @@ kbd,
     radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 100% 100%, 22px 22px;
   background-position: 0 0, 0 0;
+}
+
+.hero-section > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-bg-watermarks {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.watermark-svg {
+  position: absolute;
+  width: 248px;
+  height: auto;
+  color: var(--text);
+  opacity: var(--watermark-opacity);
+  -webkit-mask-image: radial-gradient(circle at center, #000 45%, transparent 98%);
+  mask-image: radial-gradient(circle at center, #000 45%, transparent 98%);
+}
+
+@keyframes pairdocs-float-left {
+  0%, 100% { transform: rotate(-12deg) translateY(0); }
+  50% { transform: rotate(-11deg) translateY(-8px); }
+}
+
+@keyframes pairdocs-float-right {
+  0%, 100% { transform: rotate(12deg) translateY(0); }
+  50% { transform: rotate(11deg) translateY(-8px); }
+}
+
+.watermark-md {
+  top: 2.25rem;
+  left: max(1rem, calc(50% - 560px));
+  color: var(--accent);
+  transform: rotate(-12deg);
+  animation: pairdocs-float-left 9s ease-in-out infinite;
+}
+
+.watermark-docx {
+  top: 2.25rem;
+  right: max(1rem, calc(50% - 560px));
+  color: #3b82f6;
+  transform: rotate(12deg);
+  animation: pairdocs-float-right 10s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+  .watermark-svg {
+    width: 140px;
+  }
+
+  .watermark-md {
+    top: -10px;
+    left: -18px;
+  }
+
+  .watermark-docx {
+    top: -10px;
+    right: -18px;
+  }
 }
 
 .hero-inner {
