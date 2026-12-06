@@ -379,13 +379,23 @@
         </form>
       </section>
 
-      <!-- Tab 2: Live Read-Only Markdown -->
+      <!-- Tab 2: Live Raw Markdown Editor -->
       <section id="panel-markdown" class="panel-view is-active" role="tabpanel" aria-labelledby="tab-btn-markdown">
         <div class="markdown-source-header">
-          <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Markdown Source</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Markdown Source</span>
+            <span id="markdown-source-mode-badge" class="badge badge-neutral">Raw .md</span>
+          </div>
           <button type="button" id="copy-markdown-btn" class="btn btn-secondary btn-sm">Copy .md</button>
         </div>
-        <pre id="markdown-source-view" class="markdown-source-pre"></pre>
+        <textarea
+          id="markdown-source-view"
+          class="markdown-source-pre markdown-source-editor"
+          spellcheck="false"
+          readonly
+          aria-label="Raw Markdown source editor"
+          placeholder="Write raw Markdown here…"
+        ></textarea>
       </section>
 
       <!-- Tab 3: Document Outline -->
@@ -658,10 +668,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/markdown.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/menu.js"></script>
-  <script src="js/ui.js"></script>
   <script src="js/workspace.js"></script>
   <script src="js/chat.js"></script>
 </body>

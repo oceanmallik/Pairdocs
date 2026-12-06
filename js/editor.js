@@ -11,10 +11,12 @@
   let docId = null;
   let autoSaveTimer = null;
   let uiSyncTimer = null;
+  let sourceHistoryTimer = null;
   let saveSeq = 0;
   let isDocumentLoaded = false;
   let isReadOnlyMode = false;
   let hasPendingLocalChanges = false;
+  let rawMarkdownSource = null;
   let savedSelection = null;
   let editingLinkEl = null;
   let editingImageEl = null;
@@ -151,9 +153,15 @@
     ribbonBtns.forEach(function (btn) {
       btn.disabled = !enabled;
     });
+    if (window.PairDocsUI && typeof window.PairDocsUI.setSourceEditable === 'function') {
+      window.PairDocsUI.setSourceEditable(enabled);
+    }
   }
 
   function getMarkdown() {
+    if (typeof rawMarkdownSource === 'string') {
+      return rawMarkdownSource;
+    }
     const { pageEl } = getElements();
     if (!pageEl || !window.PairDocsMarkdown) return '';
     return window.PairDocsMarkdown.htmlToMd(pageEl);
@@ -1361,11 +1369,39 @@
   }
 
   function onDocumentEdited(skipSnapshot) {
+    rawMarkdownSource = null;
+    clearTimeout(sourceHistoryTimer);
     if (!skipSnapshot) {
       // Snapshot recorded lazily on programmatic commands; input records periodically
     }
     updateRibbonActiveState();
     scheduleUiSync();
+    scheduleAutoSave();
+  }
+
+  function applyRawMarkdown(rawMd) {
+    if (!isDocumentLoaded || isReadOnlyMode) return;
+    const { pageEl } = getElements();
+    if (!pageEl || !window.PairDocsMarkdown) return;
+
+    const normalized = typeof rawMd === 'string' ? rawMd : '';
+    rawMarkdownSource = normalized;
+
+    pageEl.innerHTML = window.PairDocsMarkdown.mdToHtml(normalized);
+    ensureNonEmptyPage();
+    pageEl.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      cb.disabled = isReadOnlyMode;
+    });
+
+    clearTimeout(sourceHistoryTimer);
+    sourceHistoryTimer = setTimeout(function () {
+      recordHistorySnapshot();
+    }, 350);
+
+    updateRibbonActiveState();
+    if (window.PairDocsUI && typeof window.PairDocsUI.updateFromEditor === 'function') {
+      window.PairDocsUI.updateFromEditor(normalized, pageEl, { skipSourceSync: true });
+    }
     scheduleAutoSave();
   }
 
@@ -1822,6 +1858,8 @@
     const { titleInput, titleReadonly, pageEl } = getElements();
     const docTitle = doc.title || 'Untitled Document';
     const docContent = doc.content || '';
+    rawMarkdownSource = null;
+    clearTimeout(sourceHistoryTimer);
 
     if (titleInput) titleInput.value = docTitle;
     if (titleReadonly) titleReadonly.textContent = docTitle;
@@ -2079,6 +2117,7 @@
 
     window.PairDocsEditor = {
       getMarkdown: getMarkdown,
+      applyRawMarkdown: applyRawMarkdown,
       runCommand: runCommand,
       convertBlockStyle: convertBlockStyle,
       toggleList: toggleList,
@@ -2111,6 +2150,8 @@
           window.PairDocsMarkdown &&
           updatedDoc.content !== getMarkdown()
         ) {
+          rawMarkdownSource = null;
+          clearTimeout(sourceHistoryTimer);
           saveCurrentSelection();
           pageEl.innerHTML = window.PairDocsMarkdown.mdToHtml(updatedDoc.content);
           ensureNonEmptyPage();

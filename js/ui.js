@@ -17,6 +17,7 @@
       tabBtns: document.querySelectorAll('.panel-tab-btn'),
       panelViews: document.querySelectorAll('.panel-view'),
       markdownSourceView: document.getElementById('markdown-source-view'),
+      markdownSourceModeBadge: document.getElementById('markdown-source-mode-badge'),
       copyMarkdownBtn: document.getElementById('copy-markdown-btn'),
       outlineList: document.getElementById('outline-list'),
       statusWords: document.getElementById('status-words'),
@@ -201,10 +202,36 @@
     });
   }
 
-  function updateFromEditor(markdownText, pageEl) {
-    const { markdownSourceView } = getElements();
+  function setSourceEditable(editable) {
+    const { markdownSourceView, markdownSourceModeBadge } = getElements();
+    const canEdit = Boolean(editable);
     if (markdownSourceView) {
-      markdownSourceView.textContent = markdownText || '';
+      if ('readOnly' in markdownSourceView) {
+        markdownSourceView.readOnly = !canEdit;
+      }
+      markdownSourceView.setAttribute('aria-readonly', canEdit ? 'false' : 'true');
+    }
+    if (markdownSourceModeBadge) {
+      markdownSourceModeBadge.textContent = canEdit ? 'Editable' : 'Read-only';
+    }
+  }
+
+  function updateFromEditor(markdownText, pageEl, options) {
+    const { markdownSourceView } = getElements();
+    const skipSourceSync = Boolean(options && options.skipSourceSync);
+    if (
+      markdownSourceView &&
+      !skipSourceSync &&
+      document.activeElement !== markdownSourceView
+    ) {
+      const nextValue = markdownText || '';
+      if ('value' in markdownSourceView) {
+        if (markdownSourceView.value !== nextValue) {
+          markdownSourceView.value = nextValue;
+        }
+      } else {
+        markdownSourceView.textContent = nextValue;
+      }
     }
     if (pageEl) {
       updateOutline(pageEl);
@@ -214,10 +241,13 @@
 
   async function handleCopyMarkdownSource() {
     const { markdownSourceView } = getElements();
+    const fallbackText =
+      markdownSourceView &&
+      ('value' in markdownSourceView ? markdownSourceView.value : markdownSourceView.textContent);
     const md =
       (window.PairDocsEditor && typeof window.PairDocsEditor.getMarkdown === 'function'
         ? window.PairDocsEditor.getMarkdown()
-        : markdownSourceView && markdownSourceView.textContent) || '';
+        : fallbackText) || '';
 
     try {
       await navigator.clipboard.writeText(md);
@@ -249,6 +279,7 @@
       panelBackdrop,
       tabList,
       tabBtns,
+      markdownSourceView,
       copyMarkdownBtn
     } = getElements();
 
@@ -298,6 +329,18 @@
       copyMarkdownBtn.addEventListener('click', handleCopyMarkdownSource);
     }
 
+    if (markdownSourceView && 'value' in markdownSourceView) {
+      markdownSourceView.addEventListener('input', function () {
+        if (markdownSourceView.readOnly) return;
+        if (
+          window.PairDocsEditor &&
+          typeof window.PairDocsEditor.applyRawMarkdown === 'function'
+        ) {
+          window.PairDocsEditor.applyRawMarkdown(markdownSourceView.value);
+        }
+      });
+    }
+
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && window.innerWidth <= 820) {
         const { sidePanel } = getElements();
@@ -312,6 +355,7 @@
       closePanel: closePanel,
       switchTab: switchTab,
       updateFromEditor: updateFromEditor,
+      setSourceEditable: setSourceEditable,
       toggleTheme: toggleTheme
     };
   }
